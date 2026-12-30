@@ -6,8 +6,10 @@
     "node": ">=24.18.0"
   },
   "scripts": {
-    "check": "nx run workspace-policy:check",
-    "test": "nx run workspace-policy:test"
+    "check": "nx run workspace-policy:check && pnpm effect:check",
+    "test": "nx run workspace-policy:test",
+    "effect:sync": "node libs/tooling/workspace-policy/effect.mjs --sync",
+    "effect:check": "node libs/tooling/workspace-policy/effect.mjs"
   },
   "devDependencies": {
     "nx": "24.2.1",

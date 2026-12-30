@@ -1,1 +1,2 @@
 * text=auto eol=lf
+repos/effect/** -text linguist-vendored=true -whitespace

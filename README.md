@@ -27,3 +27,11 @@ It does not check bundled code or generated declarations. Test the packed artifa
 
 Nx runs the manifest check and policy tests without caching. Builds and type checks may be cached.
 Infrastructure plans and deployments must always consult current state. Keep cloud credentials, local state and environment files out of Git.
+
+## Effect reference
+
+`repos/effect/` contains a filtered [Effect 4.2.3](https://github.com/Effect-TS/effect/tree/effect%404.2.3) reference. Start with [LLMS.md](repos/effect/LLMS.md). Upstream [MIT license](repos/effect/LICENSE) and package notices are included. Use published npm packages for runtime dependencies.
+
+The snapshot includes regular TypeScript and Markdown files from packages, examples, AI docs and migration guides, plus root guides and licenses. Upstream package manifests, lockfiles, project settings and workflows are omitted. This keeps those dependencies out of GitHub's dependency graph and avoids vendor-only Dependabot alerts, issues and PRs. The npm update rule also excludes this path. The actual workspace remains monitored, including any installed Effect packages.
+
+Run `pnpm effect:check` for an offline check of the staged snapshot and working tree. To upgrade, review the upstream release, set the exact version and commit in `repos/effect-source.json`, remove its old tree field and run `pnpm effect:sync`. The sync verifies the release tag and stages the filtered source. Review the diff, update this link, and commit the new pin with the snapshot. The script refuses to replace a dirty reference tree.
