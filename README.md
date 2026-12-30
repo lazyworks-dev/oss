@@ -1,6 +1,6 @@
 # Lazy Works open source
 
-This workspace contains reusable libraries and developer tools. No packages have been published yet.
+This workspace contains reusable libraries and developer tools.
 
 ## Getting started
 
@@ -30,7 +30,7 @@ The lockfile pins Matt Pocock's skills, Caveman, Fallow, Anthropic's frontend-de
 | [effect-to-convex](packages/effect-to-convex/) | Derive native Convex validators and generate standalone TypeScript from Effect codecs. |
 | [effect-schema-i18n](packages/effect-schema-i18n/) | Localize Effect Schema validation errors in English, Spanish or custom catalogs. |
 
-Both packages remain private in npm until release. Run `pnpm build` for both, or `pnpm exec nx test @lazyworks-dev/effect-schema-i18n` for one project. Each package README covers examples and isolated npm consumer checks.
+Install release candidates with the npm tag `next`. Run `pnpm build` for both, or `pnpm exec nx test @lazyworks-dev/effect-schema-i18n` for one project. Each package README covers examples and isolated npm consumer checks.
 
 ## Preparing a release
 

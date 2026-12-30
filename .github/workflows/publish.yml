@@ -1,0 +1,81 @@
+name: Publish npm packages
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package selection
+        required: true
+        type: choice
+        options: [effect-schema-i18n, effect-to-convex, both]
+      version:
+        description: Exact version (X.Y.Z-rc.N for next or X.Y.Z for latest)
+        required: true
+        type: string
+      publish:
+        description: Publish publicly after validation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  compatibility:
+    if: github.ref == 'refs/heads/main' && github.repository == 'lazyworks-dev/oss'
+    uses: ./.github/workflows/compatibility.yml
+  release:
+    needs: compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Validate all selected artifacts before publishing
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          SELECTION: ${{ inputs.package }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          case "$SELECTION" in
+            both) packages=(effect-schema-i18n effect-to-convex) ;;
+            effect-schema-i18n|effect-to-convex) packages=("$SELECTION") ;;
+            *) exit 1 ;;
+          esac
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
+          tag=latest
+          if [[ "$VERSION" == *-rc.* ]]; then tag=next; fi
+          for pkg in "${packages[@]}"; do
+            file="./artifacts/$pkg/lazyworks-dev-$pkg-$VERSION.tgz"
+            tar xOf "$file" package/package.json | jq -e --arg name "@lazyworks-dev/$pkg" --arg v "$VERSION" '
+              .name == $name and .version == $v and (.private != true) and
+              .license == "Apache-2.0" and .repository.url == "git+https://github.com/lazyworks-dev/oss.git"'
+            tar tf "$file" package/LICENSE package/NOTICE
+            npm publish "$file" --ignore-scripts --access public --tag "$tag" --dry-run
+          done
+          if [[ "$PUBLISH" != true ]]; then exit 0; fi
+          for pkg in "${packages[@]}"; do
+            file="./artifacts/$pkg/lazyworks-dev-$pkg-$VERSION.tgz"
+            npm publish "$file" --ignore-scripts --access public --tag "$tag" --provenance
+            integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            for attempt in {1..12}; do
+              if [[ "$(npm view "@lazyworks-dev/$pkg@$tag" dist.integrity --prefer-online)" == "$integrity" ]]; then
+                echo "$pkg@$VERSION ($tag) $integrity" >> "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+              if [[ "$attempt" == 12 ]]; then exit 1; fi
+              sleep 5
+            done
+          done

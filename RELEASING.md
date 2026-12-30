@@ -1,6 +1,6 @@
 # Releasing the Lazy Works libraries
 
-Both libraries are ESM. The workspace and internal tools stay private. The candidate manifests keep npm publication disabled while the API is reviewed.
+Both libraries are ESM. The workspace and internal tools stay private.
 
 ## Validate the candidate
 
@@ -14,4 +14,8 @@ Both libraries are ESM. The workspace and internal tools stay private. The candi
 
 Confirm the npm organization controls the scoped names, the release owner has publish access and the package version is unused. Review the public API and document changes for consumers. Choose a version and distribution tag independently per package. Use a prerelease tag for candidates.
 
-Only after release approval, remove the selected package's private flag, set its approved version, refresh the lockfile and repeat the checks on the exact commit. Pack once, inspect the tarball, run a dry run and publish that same artifact with public access using authorized npm credentials. Verify a clean install at the published version and record the registry integrity value alongside the Git tag. Never publish from the workspace root.
+Run **Publish npm packages** on main. Select one package or both and enter the exact manifest version. Leave **Publish publicly after validation** unchecked for a rehearsal. RC versions use `next` and stable versions use `latest`. Both packages must have the same version when selected together.
+
+For each package, configure npm trusted publishing for GitHub Actions, owner `lazyworks-dev`, repository `oss`, workflow `publish.yml`, no environment, with publish permission. Use an authenticated maintainer for initial publication if the package does not exist. Never add an npm token to Actions.
+
+After approval, run with publication enabled. The workflow publishes the checked tarballs with provenance and verifies integrity through the selected tag. If one publish succeeds and another fails, verify registry state and rerun only the missing package. Verify a clean consumer install and record the integrity values with the release. Never publish the workspace root.
