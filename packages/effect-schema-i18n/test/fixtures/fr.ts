@@ -1,0 +1,61 @@
+import type { LocaleDefinition } from "../../src/index.ts"
+
+// A complete application locale. No global registration or bundled defaults.
+export const fr = {
+  code: "fr",
+  catalog: {
+    literal: () => "Valeur indiquée attendue.",
+    bigint: () => "Entier bigint attendu.",
+    symbol: () => "Symbole attendu.",
+    null: () => "Valeur null attendue.",
+    undefined: () => "Valeur undefined attendue.",
+    object: () => "Objet attendu.",
+    array: () => "Tableau attendu.",
+    date: () => "Date valide attendue.",
+    dateTime: () => "Date et heure valides attendues.",
+    oneOf: () => "Une seule option doit correspondre.",
+    forbidden: () => "Opération interdite.",
+    unexpected: () => "Champ inattendu.",
+    union: () => "Aucune option ne correspond.",
+    finite: () => "Nombre fini attendu.",
+    unique: () => "Doublons interdits.",
+    multipleOf: ({ limit }) => `Multiple de ${limit} attendu.`,
+    minSize: ({ limit }) => `Taille minimale de ${limit}.`,
+    maxSize: ({ limit }) => `Taille maximale de ${limit}.`,
+    minCodePoints: ({ limit }) => `Minimum de ${limit} points de code Unicode.`,
+    maxCodePoints: ({ limit }) => `Maximum de ${limit} points de code Unicode.`,
+    lengthRange: ({ minimum, maximum }) => `Longueur comprise entre ${minimum} et ${maximum}.`,
+    sizeRange: ({ minimum, maximum }) => `Taille comprise entre ${minimum} et ${maximum}.`,
+    codePointRange: ({ minimum, maximum }) => `Utilisez entre ${minimum} et ${maximum} points de code Unicode.`,
+    after: ({ limit }) => `Date postérieure à ${limit}.`,
+    before: ({ limit }) => `Date antérieure à ${limit}.`,
+    onOrAfter: ({ limit }) => `Date égale ou postérieure à ${limit}.`,
+    onOrBefore: ({ limit }) => `Date égale ou antérieure à ${limit}.`,
+    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) =>
+      `Date dans ${exclusiveMinimum ? "(" : "["}${minimum}, ${maximum}${exclusiveMaximum ? ")" : "]"}.`,
+    custom: () => "Valeur incorrecte.",
+    bigintMinimum: ({ limit }) => `Minimum de ${limit}.`,
+    bigintMaximum: ({ limit }) => `Maximum de ${limit}.`,
+    bigintGreaterThan: ({ limit }) => `Doit dépasser ${limit}.`,
+    bigintLessThan: ({ limit }) => `Doit être inférieur à ${limit}.`,
+    bigintRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) =>
+      `Intervalle attendu ${exclusiveMinimum ? "(" : "["}${minimum}, ${maximum}${exclusiveMaximum ? ")" : "]"}.`,
+    required: () => "Champ obligatoire.",
+    type: () => "Type incorrect.",
+    string: () => "Texte attendu.",
+    number: () => "Nombre attendu.",
+    boolean: () => "Booléen attendu.",
+    invalid: () => "Valeur incorrecte.",
+    format: () => "Format incorrect.",
+    uuid: () => "UUID incorrect.",
+    integer: () => "Entier attendu.",
+    minLength: ({ limit }) => `Longueur minimale de ${limit}.`,
+    maxLength: ({ limit }) => `Longueur maximale de ${limit}.`,
+    minimum: ({ limit }) => `Minimum de ${limit}.`,
+    maximum: ({ limit }) => `Maximum de ${limit}.`,
+    greaterThan: ({ limit }) => `Doit dépasser ${limit}.`,
+    lessThan: ({ limit }) => `Doit être inférieur à ${limit}.`,
+    range: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) =>
+      `De ${minimum} ${exclusiveMinimum ? "exclu" : "inclus"} à ${maximum} ${exclusiveMaximum ? "exclu" : "inclus"}.`
+  }
+} satisfies LocaleDefinition<"fr">

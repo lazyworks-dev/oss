@@ -4,3 +4,4 @@ packages:
   - 'packages/**'
 allowBuilds:
   nx: false
+  esbuild: false

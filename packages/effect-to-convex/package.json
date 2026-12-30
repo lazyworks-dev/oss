@@ -1,0 +1,64 @@
+{
+  "name": "effect-to-convex",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./codegen": "./dist/codegen.js"
+  },
+  "bin": {
+    "effect-to-convex": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "npm run build && oxlint --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
+    "test": "npm run build && node --test --experimental-test-coverage --test-coverage-include=dist/*.js test/*.test.ts",
+    "example": "npm run build && node examples/run.ts",
+    "check": "npm run lint && npm run format:check && npm run typecheck",
+    "format": "oxfmt --write src test examples scripts tsdown.config.ts",
+    "prepack": "npm run build -- --logLevel warn",
+    "consumer": "npm run consumer:packed",
+    "bench": "npm run build && node scripts/bench.mjs",
+    "lint": "oxlint --deny-warnings src test examples scripts tsdown.config.ts",
+    "format:check": "oxfmt --check src test examples scripts tsdown.config.ts",
+    "consumer:packed": "node scripts/consumer.mjs"
+  },
+  "peerDependencies": {
+    "convex": ">=1.51.2 <1.53.0",
+    "effect": "~4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "convex": "1.51.2",
+    "convex-helpers": "0.1.140",
+    "convex-test": "0.0.76",
+    "effect": "4.2.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "rolldown": "1.6.0",
+    "tsdown": "0.23.13",
+    "typescript": "7.1.2",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lazyworks-dev/oss.git",
+    "directory": "packages/effect-to-convex"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/dist"
+        ]
+      }
+    }
+  }
+}

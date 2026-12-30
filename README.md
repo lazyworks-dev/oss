@@ -13,6 +13,15 @@ pnpm test
 pnpm exec nx show projects
 ```
 
+## Libraries
+
+| Package | Purpose |
+| --- | --- |
+| [effect-to-convex](packages/effect-to-convex/) | Derive native Convex validators and generate standalone TypeScript from Effect codecs. |
+| [effect-schema-i18n](packages/effect-schema-i18n/) | Localize Effect Schema validation errors in English, Spanish or custom catalogs. |
+
+Both packages remain private in npm until release. Run `pnpm build` for both, or `pnpm exec nx test effect-schema-i18n` for one project. Each package README covers examples and isolated npm consumer checks.
+
 ## Project layout
 
 | Directory | Responsibility |

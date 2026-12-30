@@ -1,0 +1,6 @@
+{
+  "ignorePatterns": ["dist/**"],
+  "semi": false,
+  "trailingComma": "none",
+  "printWidth": 116
+}
