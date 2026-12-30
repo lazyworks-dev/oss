@@ -7,7 +7,7 @@ import {
   effectOutputToConvexFields,
   effectToConvex,
   effectToConvexFields,
-} from "effect-to-convex";
+} from "@lazyworks-dev/effect-to-convex";
 import { Page } from "./contracts.ts";
 import * as generated from "./generated.ts";
 import { Patch, Payload } from "./manifest.ts";

@@ -1,15 +1,23 @@
 {
-  "name": "effect-to-convex",
-  "version": "0.0.0",
+  "name": "@lazyworks-dev/effect-to-convex",
+  "version": "1.0.0-rc.0",
   "private": true,
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": false,
   "exports": {
-    ".": "./dist/index.js",
-    "./codegen": "./dist/codegen.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen.d.ts",
+      "import": "./dist/codegen.js"
+    }
   },
   "bin": {
     "effect-to-convex": "./dist/cli.js"
@@ -26,18 +34,20 @@
     "bench": "npm run build && node scripts/bench.mjs",
     "lint": "oxlint --deny-warnings src test examples scripts tsdown.config.ts",
     "format:check": "oxfmt --check src test examples scripts tsdown.config.ts",
-    "consumer:packed": "node scripts/consumer.mjs"
+    "consumer:packed": "node scripts/consumer.mjs",
+    "matrix:all": "npm run consumer:packed -- --all",
+    "test:native": "node scripts/native.mjs"
   },
   "peerDependencies": {
     "convex": ">=1.51.2 <1.53.0",
-    "effect": "~4.2.1"
+    "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "convex": "1.51.2",
+    "convex": "1.52.0",
     "convex-helpers": "0.1.140",
     "convex-test": "0.0.76",
-    "effect": "4.2.1",
+    "effect": "4.2.3",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
@@ -60,5 +70,23 @@
         ]
       }
     }
+  },
+  "license": "Apache-2.0",
+  "author": "Carlos (luchillo17)",
+  "description": "Derive native Convex validators from Effect Schema and generate standalone TypeScript.",
+  "keywords": [
+    "effect",
+    "effect-schema",
+    "typescript",
+    "convex",
+    "validators",
+    "codegen"
+  ],
+  "homepage": "https://github.com/lazyworks-dev/oss/tree/main/packages/effect-to-convex",
+  "bugs": {
+    "url": "https://github.com/lazyworks-dev/oss/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

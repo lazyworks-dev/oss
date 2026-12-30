@@ -1,10 +1,12 @@
 {
-  "name": "effect-schema-i18n",
-  "version": "0.0.0",
+  "name": "@lazyworks-dev/effect-schema-i18n",
+  "version": "1.0.0-rc.0",
   "private": true,
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "NOTICE"
   ],
   "exports": {
     ".": {
@@ -16,25 +18,36 @@
     "lint": "oxlint --deny-warnings src test examples scripts",
     "format:check": "oxfmt --check src test examples scripts",
     "format": "oxfmt --write src test examples scripts",
-    "test": "node --test test/*.test.ts",
+    "test": "node --test test/*.test.ts && node --import tsx --test test/react.test.tsx",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs && tsc --project tsconfig.build.json",
+    "example:tanstack": "node examples/tanstack.ts",
     "example": "node examples/validation.ts",
     "matrix": "npm run build && npm run matrix:packed --",
     "matrix:all": "npm run matrix -- --all",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run build",
-    "matrix:packed": "node scripts/matrix.mjs"
+    "matrix:packed": "node scripts/matrix.mjs",
+    "prepack": "npm run build --silent"
   },
   "peerDependencies": {
     "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3"
   },
   "devDependencies": {
-    "@types/node": "24",
-    "effect": "4.2.1",
+    "@tanstack/form-core": "1.33.6",
+    "@tanstack/react-form": "1.33.6",
+    "@types/jsdom": "30.0.0",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "effect": "4.2.3",
+    "jsdom": "31.3.0",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "rolldown": "1.6.0",
-    "typescript": "5.9.3"
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
   },
   "repository": {
     "type": "git",
@@ -49,5 +62,25 @@
         ]
       }
     }
+  },
+  "license": "Apache-2.0",
+  "author": "Carlos (luchillo17)",
+  "description": "Localize Effect Schema validation errors for Standard Schema, TanStack Form and server applications.",
+  "keywords": [
+    "effect",
+    "effect-schema",
+    "typescript",
+    "i18n",
+    "standard-schema",
+    "tanstack-form",
+    "validation"
+  ],
+  "homepage": "https://github.com/lazyworks-dev/oss/tree/main/packages/effect-schema-i18n",
+  "bugs": {
+    "url": "https://github.com/lazyworks-dev/oss/issues"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
   }
 }

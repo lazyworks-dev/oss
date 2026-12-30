@@ -8,8 +8,8 @@ import {
   effectOutputToConvexFields,
   effectToConvex,
   effectToConvexFields,
-} from "effect-to-convex";
-import { generate } from "effect-to-convex/codegen";
+} from "@lazyworks-dev/effect-to-convex";
+import { generate } from "@lazyworks-dev/effect-to-convex/codegen";
 import { Page } from "../examples/contracts.ts";
 
 void test("projection never runs user transformations", () => {

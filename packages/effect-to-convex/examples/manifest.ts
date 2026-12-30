@@ -1,6 +1,6 @@
 import * as S from "effect/Schema";
-import { convexBytes, convexId } from "effect-to-convex";
-import type { Manifest } from "effect-to-convex/codegen";
+import { convexBytes, convexId } from "@lazyworks-dev/effect-to-convex";
+import type { Manifest } from "@lazyworks-dev/effect-to-convex/codegen";
 import { Page } from "./contracts.ts";
 
 export const Patch = S.Struct({ owner: S.optionalKey(S.NullOr(convexId("members"))) });

@@ -10,10 +10,12 @@
     "test": "nx run-many -t test",
     "effect:sync": "node libs/tooling/workspace-policy/effect.mjs --sync",
     "effect:check": "node libs/tooling/workspace-policy/effect.mjs",
-    "build": "nx run-many -t build"
+    "build": "nx run-many -t build",
+    "test:packed": "node libs/tooling/packed-consumer/run.mjs"
   },
   "devDependencies": {
     "nx": "24.2.1",
     "typescript": "6.0.3"
-  }
+  },
+  "license": "Apache-2.0"
 }

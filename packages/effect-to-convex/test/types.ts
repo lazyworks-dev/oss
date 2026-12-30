@@ -9,7 +9,7 @@ import {
   effectOutputToConvexFields,
   effectToConvex,
   effectToConvexFields,
-} from "effect-to-convex";
+} from "@lazyworks-dev/effect-to-convex";
 import { Page } from "../examples/contracts.ts";
 
 type Equal<A, B> =
@@ -69,3 +69,14 @@ const badId: Infer<typeof encoded>["owner"] = other;
 // @ts-expect-error primitive roots have no fields
 effectToConvexFields(S.Number);
 export { wrong, missing, badId };
+
+import { effectArgs, effectReturns } from "@lazyworks-dev/effect-to-convex";
+const inputs = effectArgs(S.Struct({ count: S.NumberFromString }));
+const outputs = effectReturns(S.NumberFromString);
+const result: number = inputs.decode({ count: "2" }).count;
+const encodedResult: string = outputs.encode(result);
+// @ts-expect-error decoded values must be numbers
+outputs.encode("2");
+// @ts-expect-error arguments must be a field map
+effectArgs(S.String);
+export { encodedResult };

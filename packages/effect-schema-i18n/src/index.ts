@@ -6,6 +6,8 @@ import type * as Issue from "effect/SchemaIssue"
 import type { StandardSchemaV1 } from "effect/StandardSchema"
 
 import { checkMessage, invalid, leafMessage } from "./classify.ts"
+import { groupErrors } from "./form.ts"
+export type { FormErrors } from "./form.js"
 import { collect } from "./descriptors.ts"
 import type { Descriptor } from "./descriptors.js"
 import { explicitCheck, explicitLeaf } from "./compat.ts"
@@ -24,6 +26,16 @@ export interface Options<Code extends string = Locale> {
   readonly label?: (path: Descriptor["path"], locale: Code) => string | undefined
   readonly catalog?: Partial<Catalog>
   readonly translate?: (message: Message, locale: Code) => string | undefined
+}
+
+/** Build a request-independent catalog with explicit fallback for missing translations. */
+export function defineLocale<const Code extends string>(
+  code: Code,
+  overrides: Partial<Catalog>,
+  fallback: Locale | LocaleDefinition = "en"
+): LocaleDefinition<Code> {
+  const base = typeof fallback === "string" ? bundled[fallback] : fallback
+  return { code, catalog: { ...base.catalog, ...overrides } }
 }
 
 /** Pass the same options to either Effect Standard Schema formatter. */
@@ -83,7 +95,8 @@ export function makeHooks<Code extends string>(
     }))
   })
 
-  return { leafHook, checkHook, describe, render, format }
+  const toFormErrors = (descriptors: readonly Descriptor[]) => groupErrors(descriptors, render)
+  return { leafHook, checkHook, describe, render, format, toFormErrors }
 }
 
 /** Adapt the same AST on a fresh schema. Effect 4.0.0–4.0.5 cache the first
@@ -93,7 +106,7 @@ export function toStandardSchemaV1<S extends Schema.ConstraintDecoder<unknown>>(
   options:
     | (NonNullable<Parameters<typeof Schema.toStandardSchemaV1>[1]> &
         Partial<Pick<ReturnType<typeof makeHooks>, "format" | "render">>)
-    | undefined
+    | undefined = makeHooks("en")
 ): StandardSchemaV1<S["Encoded"], S["Type"]> {
   const fresh = Schema.make<Schema.ConstraintCodec<S["Type"], S["Encoded"]>>(schema.ast)
   const format = options?.format
@@ -128,5 +141,5 @@ export function toStandardSchemaV1<S extends Schema.ConstraintDecoder<unknown>>(
     if (exit) return finish(exit)
     return new Promise((resolve) => fiber.addObserver((exit) => resolve(finish(exit))))
   }
-  return { "~standard": { version: 1, vendor: "effect-schema-i18n", validate } }
+  return { "~standard": { version: 1, vendor: "@lazyworks-dev/effect-schema-i18n", validate } }
 }

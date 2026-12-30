@@ -1,12 +1,37 @@
-# effect-to-convex
+# @lazyworks-dev/effect-to-convex
 
-Derive native Convex validators from an Effect v4 codec. Pick the side that actually crosses the Convex boundary. This is a private ESM preview for local installation. The package name and version are provisional. No project license or publication policy has been selected.
+Derive native Convex validators from an Effect v4 codec. Pick the side that actually crosses the Convex boundary. This ESM release candidate includes a CLI for generating standalone validators.
 
-Use Node 24 for the examples and CLI. The peer ranges are `effect ~4.2.1` and `convex >=1.51.2 <1.53.0`. After building a tarball, install it alongside the two peers in a separate project.
+Use Node 24 for the examples and CLI. Supported Effect releases are 4.0.0–4.0.7, 4.1.0–4.1.7 and 4.2.0–4.2.3. The Convex peer range is `>=1.51.2 <1.53.0`. After building a tarball, install it alongside the two peers in a separate project.
 
 ```sh
-npm install /path/to/effect-to-convex-0.0.0.tgz effect@4.2.1 convex@1.51.2
+npm install /path/to/lazyworks-dev-effect-to-convex-1.0.0-rc.0.tgz effect@4.2.1 convex@1.51.2
 ```
+
+## Start with a checked handler
+
+Install the package alongside the `convex` and `effect` peer dependencies. For the release candidate, use the tarball from `npm pack`.
+
+```ts
+import { queryGeneric } from "convex/server"
+import * as S from "effect/Schema"
+import { effectArgs, effectReturns } from "@lazyworks-dev/effect-to-convex"
+
+const positive = S.NumberFromString.check(S.isGreaterThan(0))
+const input = effectArgs(S.Struct({ amount: positive }))
+const output = effectReturns(positive)
+
+export const twice = queryGeneric({
+  args: input.args,
+  returns: output.returns,
+  handler: (_ctx, raw) => {
+    const { amount } = input.decode(raw)
+    return output.encode(amount * 2)
+  }
+})
+```
+
+The wire value `"21"` becomes the number 21 and returns as `"42"`. Convex rejects numbers on input. A negative string passes the wire validator, then fails the Effect refinement. Call `decode` before any writes. These synchronous helpers throw fixed messages for schema failures. For custom localization, inspect `input.decodeResult(raw)` on the server and format the failure's `issue`. Never forward raw errors to clients. Use Effect directly for asynchronous or service-dependent codecs.
 
 ## Decode at the handler
 
@@ -17,7 +42,7 @@ import * as S from "effect/Schema";
 import {
   effectToConvex, effectOutputToConvex,
   effectToConvexFields, effectOutputToConvexFields,
-} from "effect-to-convex";
+} from "@lazyworks-dev/effect-to-convex";
 
 const Page = S.Struct({
   limit: S.NumberFromString.check(S.isInt(), S.isGreaterThan(0)).pipe(
@@ -50,7 +75,7 @@ The converter walks `SchemaAST.toEncoded` or `SchemaAST.toType`. It does not eva
 
 ```ts
 import * as S from "effect/Schema";
-import { convexBytes, convexId, effectToConvexFields } from "effect-to-convex";
+import { convexBytes, convexId, effectToConvexFields } from "@lazyworks-dev/effect-to-convex";
 
 const Patch = S.Struct({ owner: S.optionalKey(S.NullOr(convexId("members"))) });
 const patchArgs = effectToConvexFields(Patch);
@@ -64,7 +89,7 @@ Omit `owner` to leave it unchanged. Pass `null` to store an explicit cleared val
 The Node CLI imports a **trusted** manifest. Importing it executes its code, including in check mode. Use pure schema modules. Export one named `validators` object with a unique name per result.
 
 ```ts
-import type { Manifest } from "effect-to-convex/codegen";
+import type { Manifest } from "@lazyworks-dev/effect-to-convex/codegen";
 import { Page } from "./contracts.ts";
 
 export const validators = {
@@ -104,6 +129,8 @@ An optional Nx target for a consuming project can cache the generated file. Incl
 - Unsupported roots and nested nodes throw `ProjectionError` with direction, path, AST kind and guidance. This includes arbitrary values, opaque declarations, suspended schemas, tuples, required undefined, undefined array items and mixed index signatures. There is no automatic `v.any()` fallback or general adapter registry.
 - Native validation can reject extra object properties that Effect would strip. Effect branded and refinement semantics require decoding. Zod parity covers comparable validator shapes only. The Zod helper accepts raw fields where these functions take an Effect schema. No Zod dependency is needed by consumers.
 
+Generation writes through a temporary file and preserves unchanged files. The CLI refuses to replace hand-written files. Use a dedicated generated path and load only trusted manifests.
+
 ## Local verification
 
 Use Node 24.18+ and pnpm 12.31.0. Start at the workspace root.
@@ -117,11 +144,18 @@ npm test
 npm run example
 node dist/cli.js examples/manifest.ts examples/generated.ts --check
 npm run consumer
+npm run matrix:all
 npm run bench
 ```
 
 `npm run build` uses tsdown with Rolldown for ESM and explicitly selects the Oxc declaration generator. The library stays readable and leaves both peers external. `npm run typecheck` builds those declarations first and checks the project with type-aware Oxlint. `npm run check` runs Oxlint and Oxfmt. The generator tests parse output with Rolldown, which also transforms and minifies the benchmark bundles.
 
+`npm run consumer` checks a sample of Effect releases against Convex 1.51.2 and 1.52.0. `npm run matrix:all` discovers all stable Effect 4 releases and tests each against both Convex versions. Each isolated install enforces peer dependencies, compiles the TypeScript contract, compares generated validators byte for byte and exercises both projections. A separate consumer per Convex version runs the generated code without Effect. These tests use local execution. For a real local backend run `npm run test:native`. This downloads the official backend into a disposable environment. Hosted deployments remain untested.
+
 The example uses `convex-test` with disposable tables, queries, mutations and an action. The consumer command packs to `artifacts/` and installs into fresh temporary directories, where `tsc --noEmit` checks standard TypeScript interoperability. The benchmark bundles two validators with and without the decoder. See the repository's VERIFICATION.md for the feature matrix and measurement method, and the [workspace reference](../../README.md#effect-reference) for provenance.
 
 Public references include [Convex data types](https://docs.convex.dev/database/types), [argument and return validation](https://docs.convex.dev/functions/validation) and [Effect SchemaAST](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/packages/effect/src/SchemaAST.ts).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.

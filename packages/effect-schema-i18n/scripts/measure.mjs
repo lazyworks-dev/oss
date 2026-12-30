@@ -19,7 +19,7 @@ export async function measure(entry, version) {
     assert.equal(chunk.type, "chunk")
     assert.equal(chunk.imports.length === 0, includePeer)
     assert.ok(chunk.imports.every((id) => id.startsWith("effect/")))
-    assert.deepEqual([...chunk.exports].sort(), ["makeHooks", "toStandardSchemaV1"])
+    assert.deepEqual([...chunk.exports].sort(), ["defineLocale", "makeHooks", "toStandardSchemaV1"])
     console.log(
       "Rolldown",
       VERSION,
@@ -33,6 +33,8 @@ export async function measure(entry, version) {
     )
     if (includePeer) {
       const lib = await import("data:text/javascript;base64," + Buffer.from(chunk.code).toString("base64"))
+      const local = lib.defineLocale("es-CO", { required: () => "Completa el campo." }, "es")
+      assert.equal(lib.makeHooks(local).render({ path: [], message: { key: "required" } }), "Completa el campo.")
       assert.equal(lib.makeHooks("es").render({ path: [], message: { key: "required" } }), "Campo obligatorio.")
     }
   }

@@ -1,8 +1,8 @@
-# effect-schema-i18n
+# @lazyworks-dev/effect-schema-i18n
 
 Localize Effect Schema validation failures in server code and browser forms.
 Use one schema with request-local English, Spanish or application catalogs.
-This ESM package is private and unpublished. Effect is its only runtime peer.
+This ESM package is a release candidate. Effect is its only runtime peer.
 
 ## Run from a clean checkout
 
@@ -18,13 +18,14 @@ npm test
 npm run typecheck
 npm run build
 npm run example
+npm run example:tanstack
 npm run matrix:all
 npm pack
 ```
 
 Install the resulting tarball alongside a supported Effect release. The stable
 peer range is `>=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3`.
-Development uses Effect 4.2.1. The shared [source reference](../../README.md#effect-reference) tracks 4.2.3.
+Development uses Effect 4.2.3. The shared [source reference](../../README.md#effect-reference) tracks 4.2.3.
 
 ## Tooling
 
@@ -45,7 +46,7 @@ runs a rendering smoke test under Node. The measurements use Rolldown's
 
 ```ts
 import * as Schema from "effect/Schema"
-import { makeHooks, toStandardSchemaV1 } from "effect-schema-i18n"
+import { makeHooks, toStandardSchemaV1 } from "@lazyworks-dev/effect-schema-i18n"
 
 const reservation = Schema.Struct({
   name: Schema.String,
@@ -80,6 +81,70 @@ Standard Schema validates in the decode direction and defaults to all errors.
 Pass `{ ...es, parseOptions: { onExcessProperty: "error" } }` to reject extra
 fields. A successful decode retains the inferred output, including transformed
 values. The [runnable example](examples/validation.ts) decodes the limit to 25.
+
+## TanStack Form
+
+Use the localized Standard Schema validator directly in TanStack Form. The
+[runnable example](examples/tanstack.ts) uses `@tanstack/form-core` 1.33.6.
+Applications provide their own form library. This package has no runtime
+dependency on TanStack or React.
+
+```ts
+import { FormApi } from "@tanstack/form-core"
+import * as S from "effect/Schema"
+import { makeHooks, toStandardSchemaV1 } from "@lazyworks-dev/effect-schema-i18n"
+
+const order = S.Struct({
+  items: S.Array(S.Struct({ code: S.String.check(S.isMaxLength(4)) })),
+  count: S.NumberFromString
+})
+const defaultValues: typeof order.Encoded = { items: [{ code: "" }], count: "25" }
+const form = new FormApi({
+  defaultValues,
+  validators: { onChange: toStandardSchemaV1(order, makeHooks("es")) },
+  onSubmit: ({ value }) => {
+    const decoded = S.decodeUnknownSync(order)(value)
+    console.log(decoded.count) // 25 (number)
+  }
+})
+```
+
+Bind a field named `items[0].code` and render each issue's `message` from
+`field.state.meta.errors`. Entering `ABCDE` produces “La longitud máxima es 4.”
+Correcting it clears the error. Form submission also runs change validators,
+so registering the same validator on submit can duplicate messages.
+TanStack preserves the encoded form values. Decode explicitly on submit
+when your schema transforms them. For asynchronous validation use
+`onChangeAsync` and an asynchronous decoder at submission.
+
+### React, locale changes and server validation
+
+The [React example](examples/react.tsx) uses `@tanstack/react-form`. It keeps the same
+form when switching languages and re-renders existing server descriptors without
+resubmitting. The DOM test exercises English and Spanish messages, field edits,
+a rejected server submission and recovery. See [the test](test/react.test.tsx).
+
+For validation on your own server, return a list of structured descriptors.
+This lets the client choose the language after the request completes.
+
+```ts
+import { defineLocale, makeHooks } from "@lazyworks-dev/effect-schema-i18n"
+import type { Descriptor } from "@lazyworks-dev/effect-schema-i18n"
+import type { Issue } from "effect/SchemaIssue"
+
+const describeFailure = (issue: Issue) => makeHooks("en").describe(issue)
+const esCO = defineLocale("es-CO", { required: () => "Completa este campo." }, "es")
+const apply = (errors: readonly Descriptor[]) => makeHooks(esCO).toFormErrors(errors)
+```
+
+Use the result of `apply` in TanStack's `onSubmitAsync`. No errors returns
+`undefined`. Multiple messages for the same field stay in order. Array indices
+become bracket paths like `items[0].code`. Root errors and ambiguous paths stay
+in `form`. Use `mapPath` to allowlist public field names before serialization.
+Only send known JSON-safe paths and finite parameters from trusted schemas.
+Validate untrusted transport payloads before rendering. Descriptors omit explicit
+text and input values, but paths can include dynamic record keys. Keep custom
+translation IDs and schema constraints free of private data.
 
 ## Customize the presentation
 
@@ -139,7 +204,7 @@ inference and rejected translation contracts. Check IDs below omit the
 | Partial | InvalidValue and conversions | Date and DateTime declaration IDs specialize known failures. Opaque conversions such as URLFromString, unknown checks and unusable metadata get `invalid`. Custom representations can opt into `custom`. |
 | Partial | Native Effect hooks | The native cache, override paths and empty-union behavior are exercised separately below. |
 | Unsupported | Async translation, automatic locale negotiation, service-dependent decoding in the form adapter | Supply a resolved catalog per call. For service-dependent schemas run Effect in the application and format its issue. |
-| Untested | Other Effect versions and framework-specific form bindings | The matrix uses the public Standard Schema contract. |
+| Untested | Other Effect versions and untested bindings such as Vue | The matrix uses the public Standard Schema contract. |
 
 ## Privacy and native formatting
 
@@ -176,6 +241,10 @@ adapter retains native formatting on a fresh schema.
 4.x. `npm run matrix:all` discovers all stable 4.x releases on public npm.
 Both build and pack once, verify contents, install strict peers in separate
 temporary consumers, check the resolved Effect version and shared module
-path, compile the public contract and run the suite. For newer peers run
+path, compile the public contract and run the validation and TanStack Form suites. For newer peers run
 `npm run matrix -- --all --probe` without peer enforcement, review results,
 then adjust the manifest and lockfile and rerun the strict full matrix.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.

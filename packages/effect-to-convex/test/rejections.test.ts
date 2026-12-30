@@ -9,7 +9,7 @@ import {
   effectToConvex as input,
   effectOutputToConvex as output,
   ProjectionError,
-} from "effect-to-convex";
+} from "@lazyworks-dev/effect-to-convex";
 
 class Entry extends S.Class<Entry>("Entry")({ name: S.String }) {}
 const recursive: S.Schema<unknown> = S.suspend(() => S.Array(recursive));

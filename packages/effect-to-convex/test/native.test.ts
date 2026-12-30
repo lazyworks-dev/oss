@@ -7,7 +7,7 @@ import {
   convexId,
   effectToConvex as input,
   effectOutputToConvex as output,
-} from "effect-to-convex";
+} from "@lazyworks-dev/effect-to-convex";
 
 void test("preserve native values, literals, enums and collections", () => {
   const schema = S.Struct({

@@ -21,6 +21,7 @@ const quick = ["4.0.0", "4.0.6", "4.1.7", "4.2.1", published.at(-1)]
 const versions = process.argv.includes("--all") ? published : [...new Set(quick)]
 const probe = process.argv.includes("--probe")
 const tsc = resolve("node_modules/typescript/bin/tsc")
+const formVersion = JSON.parse(readFileSync("package.json", "utf8")).devDependencies["@tanstack/form-core"]
 const nodeTypes = JSON.parse(readFileSync("node_modules/@types/node/package.json")).version
 const root = mkdtempSync(join(tmpdir(), "schema-i18n-"))
 
@@ -30,7 +31,10 @@ async function check(version, tarball) {
   for (const file of readdirSync(join(dir, "test"), { recursive: true })) {
     if (!file.endsWith(".ts")) continue
     const path = join(dir, "test", file)
-    writeFileSync(path, readFileSync(path, "utf8").replaceAll(/"(\.\.\/)+src\/index\.ts"/g, '"effect-schema-i18n"'))
+    writeFileSync(
+      path,
+      readFileSync(path, "utf8").replaceAll(/"(\.\.\/)+src\/index\.ts"/g, '"@lazyworks-dev/effect-schema-i18n"')
+    )
   }
   const manifest = join(dir, "package.json")
   writeFileSync(manifest, JSON.stringify({ private: true, type: "module" }))
@@ -45,24 +49,27 @@ async function check(version, tarball) {
       probe ? "--legacy-peer-deps" : "--strict-peer-deps",
       tarball,
       "effect@" + version,
+      "@tanstack/form-core@" + formVersion,
       "@types/node@" + nodeTypes
     ],
     dir
   )
   const consumer = createRequire(manifest)
-  const library = createRequire(consumer.resolve("effect-schema-i18n"))
+  const library = createRequire(consumer.resolve("@lazyworks-dev/effect-schema-i18n"))
   assert.equal(library.resolve("effect/Schema"), consumer.resolve("effect/Schema"))
   const resolved = consumer("effect/package.json").version
   assert.equal(resolved, version)
   console.log("Resolved Effect", resolved)
   if (version === "4.2.1" || version === published.at(-1)) {
-    await measure(consumer.resolve("effect-schema-i18n"), version)
+    await measure(consumer.resolve("@lazyworks-dev/effect-schema-i18n"), version)
   }
   await run(
     process.execPath,
     [
       tsc,
       "--strict",
+      "--types",
+      "node",
       "--module",
       "nodenext",
       "--target",
@@ -70,11 +77,17 @@ async function check(version, tarball) {
       "--allowImportingTsExtensions",
       "--noEmit",
       "test/types.ts",
-      "test/validation.test.ts"
+      "test/validation.test.ts",
+      "test/tanstack.test.ts",
+      "test/server.test.ts"
     ],
     dir
   )
-  const result = await run(process.execPath, ["--test", "test/validation.test.ts"], dir)
+  const result = await run(
+    process.execPath,
+    ["--test", "test/validation.test.ts", "test/tanstack.test.ts", "test/server.test.ts"],
+    dir
+  )
   console.log(
     resolved,
     result
@@ -87,7 +100,12 @@ async function check(version, tarball) {
 try {
   const [pack] = JSON.parse(await npm(["pack", "--json", "--pack-destination", root]))
   console.log("Packed", pack.filename, pack.integrity)
-  assert.ok(pack.files.every(({ path }) => /^(dist\/|README.md$|package.json$)/.test(path)))
+  for (const required of ["LICENSE", "NOTICE", "dist/index.js", "dist/index.d.ts"])
+    assert.ok(
+      pack.files.some((f) => f.path === required),
+      required
+    )
+  assert.ok(pack.files.every(({ path }) => /^(dist\/|LICENSE$|NOTICE$|README.md$|package.json$)/.test(path)))
   assert.deepEqual(
     pack.files.filter((f) => f.path.endsWith(".js")).map((f) => f.path),
     ["dist/index.js"]

@@ -8,12 +8,12 @@ import { build } from "rolldown";
 mkdirSync("artifacts", { recursive: true });
 for (const [name, source] of Object.entries({
   direct:
-    'import {Page} from "./examples/contracts.ts"; import {effectToConvex,effectOutputToConvex} from "effect-to-convex"; export const input=effectToConvex(Page),output=effectOutputToConvex(Page);',
+    'import {Page} from "./examples/contracts.ts"; import {effectToConvex,effectOutputToConvex} from "@lazyworks-dev/effect-to-convex"; export const input=effectToConvex(Page),output=effectOutputToConvex(Page);',
   generated: 'export {pageInput as input,pageOutput as output} from "./examples/generated.ts";',
   generatedWithDecode:
     'export {pageInput as input,pageOutput as output} from "./examples/generated.ts"; import {Page} from "./examples/contracts.ts"; import {decodeUnknownSync} from "effect/Schema"; export const decode=decodeUnknownSync(Page);',
   directWithDecode:
-    'import {Page} from "./examples/contracts.ts"; import {effectToConvex,effectOutputToConvex} from "effect-to-convex"; import {decodeUnknownSync} from "effect/Schema"; export const input=effectToConvex(Page),output=effectOutputToConvex(Page),decode=decodeUnknownSync(Page);',
+    'import {Page} from "./examples/contracts.ts"; import {effectToConvex,effectOutputToConvex} from "@lazyworks-dev/effect-to-convex"; import {decodeUnknownSync} from "effect/Schema"; export const input=effectToConvex(Page),output=effectOutputToConvex(Page),decode=decodeUnknownSync(Page);',
 })) {
   const outfile = `artifacts/${name}.mjs`;
   const entry = resolve(`bench-${name}.ts`);

@@ -3,9 +3,17 @@
     "target": "ES2022",
     "module": "NodeNext",
     "strict": true,
+    "types": [
+      "node"
+    ],
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
-    "rewriteRelativeImportExtensions": true
+    "rewriteRelativeImportExtensions": true,
+    "jsx": "react-jsx"
   },
-  "include": ["src", "test", "examples"]
+  "include": [
+    "src",
+    "test",
+    "examples"
+  ]
 }
