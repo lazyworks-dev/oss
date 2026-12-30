@@ -1,0 +1,16 @@
+{
+  "name": "@lw-oss/workspace",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24.18.0"
+  },
+  "scripts": {
+    "check": "nx run workspace-policy:check",
+    "test": "nx run workspace-policy:test"
+  },
+  "devDependencies": {
+    "nx": "24.2.1",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "workspace-policy",
+  "projectType": "library",
+  "tags": [
+    "kind:lib",
+    "scope:tooling",
+    "distribution:internal"
+  ],
+  "targets": {
+    "check": {
+      "command": "node libs/tooling/workspace-policy/check.mjs",
+      "cache": false
+    },
+    "test": {
+      "command": "node --test libs/tooling/workspace-policy/policy.test.mjs",
+      "cache": false
+    }
+  }
+}
