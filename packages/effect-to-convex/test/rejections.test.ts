@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { v } from "convex/values";
-import * as S from "effect/Schema";
+
 import {
   convexBytes,
   convexId,
@@ -10,9 +9,13 @@ import {
   effectOutputToConvex as output,
   ProjectionError,
 } from "@lazyworks-dev/effect-to-convex";
+import { v } from "convex/values";
+import * as S from "effect/Schema";
 
 class Entry extends S.Class<Entry>("Entry")({ name: S.String }) {}
+
 const recursive: S.Schema<unknown> = S.suspend(() => S.Array(recursive));
+
 for (const [label, schema, kind] of [
   ["decoded date", S.DateFromString, "Declaration"],
   ["class", Entry, "Declaration"],
@@ -55,10 +58,12 @@ void test("optional schemas require object fields", () => {
   );
   assert.throws(() => fields(S.optionalKey(S.Struct({ a: S.String }))), ProjectionError);
 });
+
 void test("encoded class and date are representable", () => {
   assert.deepEqual(input(Entry), v.object({ name: v.string() }));
   assert.deepEqual(input(S.DateFromString), v.string());
 });
+
 void test("explicit native declarations enforce basic shapes", () => {
   assert.throws(() => convexId("_invalid"));
   assert.equal(S.is(convexId("items"))(""), false);

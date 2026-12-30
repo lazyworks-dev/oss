@@ -1,13 +1,14 @@
-import { defineSchema, defineTable } from "convex/server";
-import { v } from "convex/values";
-import { defineTestApp } from "convex-test";
-import * as S from "effect/Schema";
 import {
   effectOutputToConvex,
   effectOutputToConvexFields,
   effectToConvex,
   effectToConvexFields,
 } from "@lazyworks-dev/effect-to-convex";
+import { defineTestApp } from "convex-test";
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+import * as S from "effect/Schema";
+
 import { Page } from "./contracts.ts";
 import * as generated from "./generated.ts";
 import { Patch, Payload } from "./manifest.ts";
@@ -27,9 +28,11 @@ export function example(validators: typeof direct | typeof generated = direct) {
     members: defineTable({ name: v.string() }),
     items: defineTable(validators.patchArgs),
   });
+
   const app = defineTestApp({ schema });
   const decode = S.decodeUnknownSync(Page);
   const encode = S.encodeSync(Page);
+
   return app.defineModules({
     inventory: {
       list: app.query({

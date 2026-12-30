@@ -1,9 +1,11 @@
-import * as S from "effect/Schema";
 import { convexBytes, convexId } from "@lazyworks-dev/effect-to-convex";
 import type { Manifest } from "@lazyworks-dev/effect-to-convex/codegen";
+import * as S from "effect/Schema";
+
 import { Page } from "./contracts.ts";
 
 export const Patch = S.Struct({ owner: S.optionalKey(S.NullOr(convexId("members"))) });
+
 export const Payload = S.Struct({
   count: S.BigInt,
   bytes: convexBytes,
@@ -13,7 +15,15 @@ export const Payload = S.Struct({
   active: S.Literal(true),
   index: S.Literal(7n),
 });
+
+export const StorageInfo = S.Struct({
+  _id: convexId("_storage"),
+  _creationTime: S.Number,
+  size: S.Number,
+});
+
 export const validators = {
+  storageInfo: { schema: StorageInfo, direction: "encoded" },
   pageArgs: { schema: Page, direction: "encoded", fields: true },
   pageInput: { schema: Page, direction: "encoded" },
   pageOutput: { schema: Page, direction: "decoded" },

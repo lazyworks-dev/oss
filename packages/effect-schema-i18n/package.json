@@ -1,6 +1,6 @@
 {
   "name": "@lazyworks-dev/effect-schema-i18n",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0-rc.1",
   "type": "module",
   "files": [
     "dist",
@@ -14,19 +14,20 @@
     }
   },
   "scripts": {
-    "lint": "oxlint --deny-warnings src test examples scripts",
-    "format:check": "oxfmt --check src test examples scripts",
-    "format": "oxfmt --write src test examples scripts",
-    "test": "node --test test/*.test.ts && node --import tsx --test test/react.test.tsx",
-    "typecheck": "tsc --noEmit",
-    "build": "node scripts/build.mjs && tsc --project tsconfig.build.json",
-    "example:tanstack": "node examples/tanstack.ts",
-    "example": "node examples/validation.ts",
+    "lint": "oxlint --deny-warnings src test examples scripts tsdown.config.ts",
+    "format:check": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts",
+    "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
+    "test-bun": "bun test --no-install ./test",
+    "test": "npm run build && node --test test/*.test.ts && node --import tsx --test test/react.test.tsx",
+    "typecheck": "npm run build && tsc --noEmit",
+    "build": "tsdown",
+    "example:tanstack": "npm run build && node examples/tanstack.ts",
+    "example": "npm run build && node examples/validation.ts",
     "matrix": "npm run build && npm run matrix:packed --",
     "matrix:all": "npm run matrix -- --all",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm run build",
-    "matrix:packed": "node scripts/matrix.mjs",
-    "prepack": "npm run build --silent"
+    "check": "npm run lint && npm run format:check && npm run typecheck",
+    "matrix:packed": "node scripts/matrix.mts",
+    "prepack": "npm run build -- --logLevel warn"
   },
   "peerDependencies": {
     "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3"
@@ -45,6 +46,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rolldown": "1.6.0",
+    "tsdown": "0.23.13",
     "tsx": "4.23.16",
     "typescript": "7.1.2"
   },
@@ -55,6 +57,9 @@
   },
   "nx": {
     "targets": {
+      "test-bun": {
+        "dependsOn": ["build"]
+      },
       "build": {
         "outputs": [
           "{projectRoot}/dist"

@@ -1,18 +1,25 @@
 {
   "name": "workspace-policy",
   "projectType": "library",
-  "tags": [
-    "kind:lib",
-    "scope:tooling",
-    "distribution:internal"
-  ],
+  "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
   "targets": {
     "check": {
-      "command": "node libs/tooling/workspace-policy/check.mjs",
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "pnpm quality",
+          "tsc -p tsconfig.tooling.json",
+          "node libs/tooling/workspace-policy/check.mts"
+        ]
+      },
+      "cache": false
+    },
+    "test-bun": {
+      "command": "bun test --no-install ./libs/tooling/",
       "cache": false
     },
     "test": {
-      "command": "node --test libs/tooling/workspace-policy/policy.test.mjs",
+      "command": "node --test \"libs/tooling/**/*.test.mts\"",
       "cache": false
     }
   }

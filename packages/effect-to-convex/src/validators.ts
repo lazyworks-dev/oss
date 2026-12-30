@@ -1,9 +1,10 @@
 import type { Validator } from "convex/values";
 import type { Brand } from "effect/Brand";
 import type { Constraint } from "effect/Schema";
+
 import { fields, project } from "./project.js";
 
-type Native<T> = unknown extends T
+export type Native<T> = unknown extends T
   ? never
   : T extends Brand<infer _Key>
     ? Native<Brand.Unbranded<T>>

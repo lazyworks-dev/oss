@@ -2,12 +2,14 @@ packages:
   - 'apps/**'
   - 'libs/**'
   - 'packages/**'
+  - '!repos/**'
 allowBuilds:
   nx: false
   esbuild: false
-# Exact releases inside pnpm’s 24-hour window. Remove after 2026-12-31 02:28 UTC.
+# Exact releases inside pnpm’s 24-hour window. Remove after 2026-12-31 02:31 UTC.
 minimumReleaseAgeExclude:
   - effect@4.2.3
+  - '@effect/platform-node-shared@4.2.3'
   - minimatch@11.0.31
 # Nx 24.2.1 pins minimatch 11.0.8. Remove once Nx ships a patched version.
 overrides:

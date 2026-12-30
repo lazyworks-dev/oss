@@ -1,10 +1,19 @@
-import { interval } from "../messages.ts"
-import type { LocaleDefinition } from "../messages.js"
+import { interval, type LocaleDefinition } from "../messages.ts";
 
 export const es: LocaleDefinition<"es"> = {
   code: "es",
   catalog: {
+    required: () => "Campo obligatorio.",
+    forbidden: () => "Operación no permitida.",
+    unexpected: () => "Campo inesperado.",
+    invalid: () => "Valor no válido.",
+    custom: () => "Valor no válido.",
+
+    type: () => "Tipo incorrecto.",
     literal: () => "Se esperaba el valor indicado.",
+    string: () => "Se esperaba texto.",
+    number: () => "Se esperaba un número.",
+    boolean: () => "Se esperaba un valor booleano.",
     bigint: () => "Se esperaba un entero bigint.",
     symbol: () => "Se esperaba un símbolo.",
     null: () => "Se esperaba null.",
@@ -13,46 +22,43 @@ export const es: LocaleDefinition<"es"> = {
     array: () => "Se esperaba un arreglo.",
     date: () => "Se esperaba una fecha válida.",
     dateTime: () => "Se esperaba una fecha y hora válidas.",
+
     oneOf: () => "Debe coincidir exactamente una opción.",
-    forbidden: () => "Operación no permitida.",
-    unexpected: () => "Campo inesperado.",
     union: () => "Ninguna opción coincide.",
+    format: () => "Formato no válido.",
+    uuid: () => "UUID no válido.",
+    integer: () => "Se esperaba un número entero.",
     finite: () => "Se esperaba un número finito.",
     unique: () => "No se permiten entradas duplicadas.",
-    multipleOf: ({ limit }) => `Debe ser múltiplo de ${limit}.`,
-    minSize: ({ limit }) => `El tamaño mínimo es ${limit}.`,
-    maxSize: ({ limit }) => `El tamaño máximo es ${limit}.`,
+
+    minLength: ({ limit }) => `La longitud mínima es ${limit}.`,
+    maxLength: ({ limit }) => `La longitud máxima es ${limit}.`,
+    lengthRange: ({ minimum, maximum }) => `La longitud debe estar entre ${minimum} y ${maximum}.`,
     minCodePoints: ({ limit }) => `Mínimo de ${limit} puntos de código Unicode.`,
     maxCodePoints: ({ limit }) => `Máximo de ${limit} puntos de código Unicode.`,
-    lengthRange: ({ minimum, maximum }) => `La longitud debe estar entre ${minimum} y ${maximum}.`,
+    codePointRange: ({ minimum, maximum }) =>
+      `Usa entre ${minimum} y ${maximum} puntos de código Unicode.`,
+    minSize: ({ limit }) => `El tamaño mínimo es ${limit}.`,
+    maxSize: ({ limit }) => `El tamaño máximo es ${limit}.`,
     sizeRange: ({ minimum, maximum }) => `El tamaño debe estar entre ${minimum} y ${maximum}.`,
-    codePointRange: ({ minimum, maximum }) => `Usa entre ${minimum} y ${maximum} puntos de código Unicode.`,
-    after: ({ limit }) => `Debe ser posterior a ${limit}.`,
-    before: ({ limit }) => `Debe ser anterior a ${limit}.`,
-    onOrAfter: ({ limit }) => `Debe ser igual o posterior a ${limit}.`,
-    onOrBefore: ({ limit }) => `Debe ser igual o anterior a ${limit}.`,
-    dateRange: (bounds) => `La fecha debe estar en ${interval(bounds)}.`,
-    custom: () => "Valor no válido.",
+
+    minimum: ({ limit }) => `El mínimo es ${limit}.`,
+    maximum: ({ limit }) => `El máximo es ${limit}.`,
+    greaterThan: ({ limit }) => `Debe ser mayor que ${limit}.`,
+    lessThan: ({ limit }) => `Debe ser menor que ${limit}.`,
+    multipleOf: ({ limit }) => `Debe ser múltiplo de ${limit}.`,
+    range: (bounds) => `Debe estar en el intervalo ${interval(bounds)}.`,
+
     bigintMinimum: ({ limit }) => `El mínimo es ${limit}.`,
     bigintMaximum: ({ limit }) => `El máximo es ${limit}.`,
     bigintGreaterThan: ({ limit }) => `Debe ser mayor que ${limit}.`,
     bigintLessThan: ({ limit }) => `Debe ser menor que ${limit}.`,
     bigintRange: (bounds) => `Debe estar en el intervalo ${interval(bounds)}.`,
-    required: () => "Campo obligatorio.",
-    type: () => "Tipo incorrecto.",
-    string: () => "Se esperaba texto.",
-    number: () => "Se esperaba un número.",
-    boolean: () => "Se esperaba un valor booleano.",
-    invalid: () => "Valor no válido.",
-    format: () => "Formato no válido.",
-    uuid: () => "UUID no válido.",
-    integer: () => "Se esperaba un número entero.",
-    minLength: ({ limit }) => `La longitud mínima es ${limit}.`,
-    maxLength: ({ limit }) => `La longitud máxima es ${limit}.`,
-    minimum: ({ limit }) => `El mínimo es ${limit}.`,
-    maximum: ({ limit }) => `El máximo es ${limit}.`,
-    greaterThan: ({ limit }) => `Debe ser mayor que ${limit}.`,
-    lessThan: ({ limit }) => `Debe ser menor que ${limit}.`,
-    range: (bounds) => `Debe estar en el intervalo ${interval(bounds)}.`
-  }
-}
+
+    after: ({ limit }) => `Debe ser posterior a ${limit}.`,
+    before: ({ limit }) => `Debe ser anterior a ${limit}.`,
+    onOrAfter: ({ limit }) => `Debe ser igual o posterior a ${limit}.`,
+    onOrBefore: ({ limit }) => `Debe ser igual o anterior a ${limit}.`,
+    dateRange: (bounds) => `La fecha debe estar en ${interval(bounds)}.`,
+  },
+};

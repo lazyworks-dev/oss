@@ -1,0 +1,138 @@
+import * as Effect from "effect/Effect";
+import { FileSystem } from "effect/FileSystem";
+import { Path } from "effect/Path";
+
+import {
+  effectVersions,
+  install,
+  matrix,
+  pack,
+  readPackage,
+  validators,
+  verifyPeer,
+} from "../../../libs/tooling/consumers.mts";
+import { node, run } from "../../../libs/tooling/runtime.mts";
+
+const fixtures = [
+  "tsconfig.json",
+  "examples/contracts.ts",
+  "examples/manifest.ts",
+  "examples/app.ts",
+  "examples/run.ts",
+  "test/types.ts",
+  "test/app.test.ts",
+  "test/contract.test.ts",
+  "test/native.test.ts",
+  "test/projection.test.ts",
+  "test/rejections.test.ts",
+];
+
+const copy = Effect.fn("convex.copy")(function* (dir: string, files: readonly string[]) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+
+  for (const file of files) {
+    const dest = path.join(dir, file);
+
+    yield* fs.makeDirectory(path.dirname(dest), { recursive: true });
+    yield* fs.copyFile(file, dest);
+  }
+});
+
+const checkGenerated = Effect.fn("convex.checkGenerated")(function* (dir: string) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+  const output = "examples/generated.ts";
+  const cli = ["examples/manifest.ts", output];
+
+  yield* validators(dir, ...cli);
+  yield* validators(dir, ...cli, "--check");
+
+  const actual = yield* fs.readFileString(path.join(dir, output));
+  const expected = yield* fs.readFileString(output);
+  if (actual !== expected)
+    throw new Error("Generated validators differ from the checked-in fixture");
+});
+
+const tsc = "node_modules/typescript/bin/tsc";
+
+const standalone = Effect.fn("convex.standalone")(function* (convex: string, typescript: string) {
+  const fs = yield* FileSystem;
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "generated-" });
+
+  yield* install(dir, ["convex@" + convex, "typescript@" + typescript]);
+  yield* copy(dir, ["examples/generated.ts", "test/standalone.ts"]);
+
+  yield* node(
+    dir,
+    tsc,
+    "--ignoreConfig",
+    "--strict",
+    "--skipLibCheck",
+    "--noEmit",
+    "--module",
+    "nodenext",
+    "--target",
+    "es2023",
+    "--allowImportingTsExtensions",
+    "test/standalone.ts",
+  );
+  yield* node(dir, "test/standalone.ts");
+
+  console.log("Standalone generated consumer passed", convex);
+}, Effect.scoped);
+
+const main = Effect.gen(function* () {
+  const fs = yield* FileSystem;
+  const pkg = yield* readPackage();
+  const releases = ["1.51.2", pkg.versionOf("convex")];
+  const pinned = pkg.versionOf("effect");
+  const effects = process.argv.includes("--all")
+    ? yield* effectVersions()
+    : ["4.0.0", "4.1.7", "4.2.1", pinned];
+
+  if (!effects.includes(pinned)) throw new Error("Missing pinned Effect version");
+
+  yield* fs.makeDirectory("artifacts", { recursive: true });
+  const { tarball, files } = yield* pack(".", "artifacts");
+
+  for (const name of ["dist/codegen.d.ts", "dist/cli.js"]) {
+    if (!files.includes(name)) throw new Error("Missing " + name);
+  }
+
+  const cases = [...new Set(effects)].flatMap((effect) =>
+    releases.map((convex) => ({ effect, convex })),
+  );
+  const tools = ["typescript", "@types/node", "convex-test"].map(
+    (name) => name + "@" + pkg.versionOf(name),
+  );
+
+  const check = Effect.fn("convex.check")(function* ({
+    effect,
+    convex,
+  }: {
+    effect: string;
+    convex: string;
+  }) {
+    const dir = yield* fs.makeTempDirectoryScoped({ prefix: "effect-convex-" });
+
+    yield* install(dir, [tarball, "effect@" + effect, "convex@" + convex, ...tools]);
+    yield* verifyPeer(dir, pkg.name, "effect", effect);
+    yield* verifyPeer(dir, pkg.name, "convex", convex);
+
+    yield* copy(dir, fixtures);
+    yield* checkGenerated(dir);
+    yield* node(dir, tsc, "--noEmit");
+
+    const tests = yield* node(dir, "--test", "test/*.test.ts");
+    const example = yield* node(dir, "examples/run.ts");
+
+    console.log("Effect", effect, "Convex", convex, tests.match(/pass \d+/)?.[0], example.trim());
+  }, Effect.scoped);
+
+  yield* matrix(cases, check);
+
+  for (const convex of releases) yield* standalone(convex, pkg.versionOf("typescript"));
+});
+
+await run(main);

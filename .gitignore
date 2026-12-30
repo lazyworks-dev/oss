@@ -2,6 +2,7 @@ node_modules/
 # Installed with skills.sh from skills-lock.json
 /.agents/skills/
 .nx/
+.fallow/
 dist/
 coverage/
 .env*

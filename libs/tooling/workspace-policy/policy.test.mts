@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import * as Effect from "effect/Effect";
+import { FileSystem } from "effect/FileSystem";
+import { Path } from "effect/Path";
+
+import { command, run } from "../runtime.mts";
+
+const workspace = Effect.fn("fixture.workspace")(function* (files: Record<string, string>) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+  const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "lw-policy-" });
+
+  for (const [name, contents] of Object.entries(files)) {
+    const file = path.join(cwd, name);
+
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    yield* fs.writeFileString(file, contents);
+  }
+
+  return cwd;
+});
+
+function check(files: Record<string, string>) {
+  return run(
+    Effect.gen(function* () {
+      const path = yield* Path;
+      const cwd = yield* workspace({ "package.json": '{"private":true}', ...files });
+      const cli = path.join(import.meta.dirname, "check.mts");
+
+      return yield* command(process.execPath, [cli], { cwd });
+    }),
+  );
+}
+
+test("workspace checks enforce privacy and report every internal runtime dependency", async () => {
+  const result = check({
+    "package.json": "{}",
+    "apps/infra/site/package.json": "{}",
+    "libs/util/package.json": "{}",
+    "packages/api/package.json": JSON.stringify({
+      dependencies: { "@lw-oss/a": "*" },
+      optionalDependencies: { "@lw-platform/b": "*" },
+      peerDependencies: { "@lw-oss/c": "*" },
+    }),
+  });
+
+  await assert.rejects(result, (error: Error) => {
+    for (const name of ["package.json", "apps/infra/site/package.json", "libs/util/package.json"]) {
+      assert.ok(error.message.includes(name + " must set private to true"));
+    }
+
+    for (const dependency of ["@lw-oss/a", "@lw-platform/b", "@lw-oss/c"]) {
+      assert.ok(error.message.includes(dependency));
+    }
+
+    return true;
+  });
+});
+
+test("consumers can use public packages, exported subpaths, fixtures and examples", async () => {
+  const result = await check({
+    "packages/api/package.json": JSON.stringify({
+      name: "@demo/api",
+      exports: { ".": "./dist/index.js", "./cli": "./dist/cli.js", "./tools/*": "./dist/*.js" },
+      dependencies: { effect: "^4" },
+      devDependencies: { "@lw-oss/testing": "workspace:*" },
+    }),
+    "packages/api/test/index.test.ts":
+      'import "@demo/api"; import "@demo/api/cli"; import "./fixtures/input.ts";',
+    "packages/api/test/types.ts": 'export type { Value } from "@demo/api";',
+    "tests/tool.test.ts": 'import "@demo/api/tools/app";',
+    "packages/api/test/fixtures/input.ts": 'export { demo } from "../../examples/demo.ts";',
+    "packages/api/examples/demo.ts": 'import "@demo/api"; // import "../src/index.ts"',
+    "repos/upstream/test/example.ts": 'import "../src/index.ts";',
+    "repos/upstream/package.json": "{}",
+  });
+
+  assert.match(result, /Checked 2 workspace manifest/);
+});
+
+test("tests and examples must reach production code through its public API", async () => {
+  const result = check({
+    "packages/api/package.json": '{"name":"@demo/api","exports":{".":"./dist/index.js"}}',
+    "packages/api/test/index.test.ts": 'import { fn } from "../src/index.ts";',
+    "packages/api/test/types.ts": 'import type { T } from "../dist/index.d.ts";',
+    "packages/api/test/fixtures/hidden.ts": 'export * from "../../src/private.ts";',
+    "packages/api/examples/demo.tsx": 'const lib = await import("@demo/api/private");',
+    "libs/util/test/use.spec.cts": 'const impl = require("../src/tools.cjs");',
+    "apps/main/route.test.ts": 'import "./src/router";',
+    "tests/cross.test.ts": 'import "../packages/api/private.ts";',
+    "examples/demo.mts": 'export { hidden } from "#private";',
+    "packages/api/test/deny.test.ts": 'import "@demo/tools/hidden";',
+    "packages/tools/package.json": JSON.stringify({
+      name: "@demo/tools",
+      exports: { "./*": "./dist/*.js", "./hidden": null },
+    }),
+  });
+
+  await assert.rejects(result, (error: Error) => {
+    for (const name of [
+      "index.test.ts",
+      "types.ts",
+      "hidden.ts",
+      "demo.tsx",
+      "use.spec.cts",
+      "route.test.ts",
+      "cross.test.ts",
+      "demo.mts",
+      "deny.test.ts",
+    ]) {
+      assert.ok(error.message.includes(name), name);
+    }
+
+    return true;
+  });
+});
+
+function verifySnapshot(extra: Record<string, string> = {}) {
+  return run(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem;
+      const path = yield* Path;
+      const cwd = yield* workspace({
+        "repos/effect/LLMS.md": "# Effect",
+        "repos/effect/LICENSE": "MIT",
+        "repos/effect/packages/effect/src/Schema.ts": "",
+        "repos/effect/packages/effect/test/Schema.test.ts": "throw new Error('reference only');",
+        "repos/effect/packages/platform/node-shared/test/NodeFileSystem.test.ts": "",
+        "repos/effect/packages/vitest/typetest/index.tst.ts": "",
+        "repos/effect/examples/ui/App.scene.test.tsx": "",
+        ...extra,
+      });
+
+      const git = (...args: string[]) => command("git", args, { cwd });
+
+      yield* git("init", "--quiet");
+      yield* git("add", "--force", "--", "repos/effect");
+      const tree = (yield* git("write-tree", "--prefix=repos/effect/")).trim();
+
+      yield* fs.writeFileString(
+        path.join(cwd, "repos/effect-source.json"),
+        JSON.stringify({ version: "4.2.3", commit: "1".repeat(40), tree }),
+      );
+
+      return yield* command(process.execPath, [path.join(import.meta.dirname, "effect.mts")], {
+        cwd,
+      });
+    }),
+  );
+}
+
+test("the offline reference check accepts runtime and type tests without executing them", async () => {
+  const report = await verifySnapshot();
+
+  assert.match(report, /Verified Effect .*7 files/);
+});
+
+test("the reference check rejects dependency manifests and nested agent instructions", async () => {
+  for (const file of ["packages/effect/package.json", "packages/effect/AGENTS.md"]) {
+    await assert.rejects(
+      verifySnapshot({ ["repos/effect/" + file]: "" }),
+      /Unexpected Effect reference files/,
+    );
+  }
+});

@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "repos/**",
+    "**/dist/**",
+    "**/artifacts/**",
+    "**/_generated/**",
+    "**/*.generated.ts",
+    "**/generated.ts",
+    ".nx/**",
+    ".agents/**",
+    "**/node_modules/**"
+  ],
+  "rules": {
+    "complexity": [
+      "warn",
+      {
+        "max": 15,
+        "variant": "modified"
+      }
+    ]
+  }
+}

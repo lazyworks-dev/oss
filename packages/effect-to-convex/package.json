@@ -1,6 +1,6 @@
 {
   "name": "@lazyworks-dev/effect-to-convex",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0-rc.1",
   "type": "module",
   "files": [
     "dist",
@@ -24,18 +24,19 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "npm run build && oxlint --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
+    "test-bun": "bun test --no-install ./test",
     "test": "npm run build && node --test --experimental-test-coverage --test-coverage-include=dist/*.js test/*.test.ts",
     "example": "npm run build && node examples/run.ts",
     "check": "npm run lint && npm run format:check && npm run typecheck",
-    "format": "oxfmt --write src test examples scripts tsdown.config.ts",
+    "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
     "prepack": "npm run build -- --logLevel warn",
     "consumer": "npm run consumer:packed",
-    "bench": "npm run build && node scripts/bench.mjs",
+    "bench": "npm run build && node scripts/bench.mts",
     "lint": "oxlint --deny-warnings src test examples scripts tsdown.config.ts",
-    "format:check": "oxfmt --check src test examples scripts tsdown.config.ts",
-    "consumer:packed": "node scripts/consumer.mjs",
+    "format:check": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts",
+    "consumer:packed": "node scripts/consumer.mts",
     "matrix:all": "npm run consumer:packed -- --all",
-    "test:native": "node scripts/native.mjs"
+    "test:native": "node scripts/native.mts"
   },
   "peerDependencies": {
     "convex": ">=1.51.2 <1.53.0",
@@ -63,6 +64,9 @@
   },
   "nx": {
     "targets": {
+      "test-bun": {
+        "dependsOn": ["build"]
+      },
       "build": {
         "outputs": [
           "{projectRoot}/dist"

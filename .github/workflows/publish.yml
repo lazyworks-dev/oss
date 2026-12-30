@@ -29,7 +29,7 @@ jobs:
   release:
     needs: compatibility
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
@@ -70,12 +70,17 @@ jobs:
             file="./artifacts/$pkg/lazyworks-dev-$pkg-$VERSION.tgz"
             npm publish "$file" --ignore-scripts --access public --tag "$tag" --provenance
             integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
-            for attempt in {1..12}; do
-              if [[ "$(npm view "@lazyworks-dev/$pkg@$tag" dist.integrity --prefer-online)" == "$integrity" ]]; then
+            deadline=$((SECONDS + 600))
+            while true; do
+              if remote=$(npm view "@lazyworks-dev/$pkg@$tag" dist.integrity --prefer-online --fetch-retries=0 --fetch-timeout=8000) &&
+                [[ "$remote" == "$integrity" ]]; then
                 echo "$pkg@$VERSION ($tag) $integrity" >> "$GITHUB_STEP_SUMMARY"
                 break
               fi
-              if [[ "$attempt" == 12 ]]; then exit 1; fi
-              sleep 5
+              if (( SECONDS >= deadline )); then
+                echo "::error::Published $pkg@$VERSION but could not verify $tag. Check npm before retrying."
+                exit 1
+              fi
+              sleep 10
             done
           done

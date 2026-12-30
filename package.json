@@ -6,15 +6,23 @@
     "node": ">=24.18.0"
   },
   "scripts": {
-    "check": "nx run-many -t check && pnpm effect:check",
+    "check": "nx run-many -t check",
     "test": "nx run-many -t test",
-    "effect:sync": "node libs/tooling/workspace-policy/effect.mjs --sync",
-    "effect:check": "node libs/tooling/workspace-policy/effect.mjs",
+    "quality": "oxlint --deny-warnings packages libs/tooling && fallow health --complexity --only-rules high-cognitive-complexity --fail-on-findings --fail-on-parse-error",
+    "effect:sync": "node libs/tooling/workspace-policy/effect.mts --sync",
+    "effect:check": "node libs/tooling/workspace-policy/effect.mts",
     "build": "nx run-many -t build",
-    "test:packed": "node libs/tooling/packed-consumer/run.mjs"
+    "test:bun": "nx run-many -t test-bun && npm run test:packed -- --bun",
+    "test:packed": "node libs/tooling/packed-consumer/run.mts"
   },
   "devDependencies": {
+    "@effect/platform-node-shared": "4.2.3",
+    "@types/node": "24.19.5",
+    "effect": "4.2.3",
+    "fallow": "4.1.0",
     "nx": "24.2.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "typescript": "6.0.3"
   },
   "license": "Apache-2.0"

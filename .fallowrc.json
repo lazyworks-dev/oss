@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "ignorePatterns": [
+    "repos/**",
+    "**/dist/**",
+    "**/artifacts/**",
+    "**/_generated/**",
+    "**/*.generated.ts",
+    "**/generated.ts",
+    ".nx/**",
+    ".agents/**",
+    "**/node_modules/**"
+  ],
+  "health": {
+    "maxCognitive": 15
+  }
+}

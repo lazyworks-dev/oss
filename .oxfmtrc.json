@@ -1,0 +1,18 @@
+{
+  "printWidth": 100,
+  "sortImports": {
+    "groups": ["builtin", "external", ["internal", "parent", "sibling", "index"], "unknown"],
+    "newlinesBetween": true
+  },
+  "ignorePatterns": [
+    "repos/**",
+    ".nx/**",
+    ".agents/**",
+    "**/.fallow/**",
+    "**/dist/**",
+    "**/artifacts/**",
+    "**/_generated/**",
+    "**/*.generated.ts",
+    "**/generated.ts"
+  ]
+}
