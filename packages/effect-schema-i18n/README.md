@@ -126,6 +126,43 @@ Changing `locale` updates future validations. The effect refreshes messages TanS
 
 `useLocalizedSchema(schema, locale, options?)` returns a typed Standard Schema validator. Keep schema, catalog and options references stable across renders.
 
+### Translate client errors without revalidating
+
+For async checks, call `validateDescriptors` once per submission and keep the returned list in form state. An empty list means success. Render it with the current locale. Pass a third argument from `makeHooks` to customize check IDs or map paths, and a fourth for parse options. Explicit message text is discarded. The underlying constraint or a generic error supplies the translation.
+
+```tsx
+import {
+  makeHooks,
+  validateDescriptors,
+  type Descriptor,
+  type Locale,
+} from "@lazyworks-dev/effect-schema-i18n";
+import * as S from "effect/Schema";
+import { useState } from "react";
+
+const Order = S.Struct({ code: S.String.check(S.isMaxLength(4)) });
+
+export function OrderCheck({ locale }: { locale: Locale }) {
+  const [errors, setErrors] = useState<Descriptor[]>([]);
+  const messages = makeHooks(locale).toFormErrors(errors);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const code = new FormData(event.currentTarget).get("code");
+
+        void validateDescriptors(Order, { code }).then(setErrors);
+      }}
+    >
+      <input name="code" aria-label="Code" />
+      <button>Check</button>
+      <span role="alert">{messages?.fields.code?.[0] ?? messages?.form?.[0]}</span>
+    </form>
+  );
+}
+```
+
 ### Server validation
 
 Return descriptors from the server. Validate the response before using it in `onSubmitAsync`.
