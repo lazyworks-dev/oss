@@ -6,6 +6,7 @@
 - Fix vulnerabilities in our code and direct dependencies. Prefer upgrades, then a scoped pnpm patch if necessary. Report transitive peer findings separately.
 - Use [black-box tests](CONTRIBUTING.md#black-box-testing). Exercise only public interfaces and observable behavior.
 - Run `pnpm check` and `pnpm test` before submitting changes.
+- For [public API triage](CONTRIBUTING.md#public-api-triage) and [documentation review](CONTRIBUTING.md#documentation-review), use the contributor criteria.
 
 ## Readability
 

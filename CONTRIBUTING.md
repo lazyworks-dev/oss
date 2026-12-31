@@ -1,5 +1,13 @@
 # Contributing
 
+## Public API triage
+
+Before recommending a new export or option, describe the consumer workflow, its frequency or impact, and what existing APIs cannot do. Try the smallest example using public exports. If that solves the problem, document it. Otherwise weigh the remaining benefit against compatibility and maintenance costs. Ask for a concrete use case when the evidence is missing.
+
+## Documentation review
+
+Check that each example shows the smallest complete consumer workflow and leaves application decisions to the caller. Use prose for tradeoffs, constraints and surprising behavior. Let executable examples show the syntax.
+
 ## Black-box testing
 
 Test through the same interfaces consumers use. A rewrite that preserves behavior should leave the tests unchanged.

@@ -11,6 +11,23 @@
     ".agents/**",
     "**/node_modules/**"
   ],
+  "overrides": [
+    {
+      "files": ["packages/*/test/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "node:test", "message": "Use @effect/vitest for library tests." },
+              { "name": "node:assert", "message": "Use assert or expect from @effect/vitest." },
+              { "name": "node:assert/strict", "message": "Use assert or expect from @effect/vitest." }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "rules": {
     "complexity": [
       "warn",
