@@ -3,7 +3,7 @@
 Use an Effect schema to [validate wire values](#keep-wire-values-in-convex), [convert dates in React](#react-hooks) or [generate standalone validators](#generation).
 
 ```sh
-npm install @lazyworks-dev/effect-to-convex@next effect@4.2.3 convex@1.52.0
+npm install @lazyworks-dev/effect-to-convex effect@4.2.3 convex@1.52.0
 ```
 
 ESM. Use Node 24.18+ for the CLI. See [peer ranges](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-to-convex/package.json) for supported versions.

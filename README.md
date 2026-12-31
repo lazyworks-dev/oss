@@ -29,10 +29,10 @@ The lockfile pins Matt Pocock's skills, Caveman, Fallow, Anthropic's frontend-de
 
 | Package | Purpose |
 | --- | --- |
-| [effect-to-convex](packages/effect-to-convex/) | Derive native Convex validators and generate standalone TypeScript from Effect codecs. |
+| [effect-to-convex](packages/effect-to-convex/) | Derive native Convex validators, validate [server functions](packages/effect-to-convex/README.md#keep-wire-values-in-convex) and convert wire values with [React hooks](packages/effect-to-convex/README.md#react-hooks). |
 | [effect-schema-i18n](packages/effect-schema-i18n/) | Localize Effect Schema errors in forms and server responses with [optional catalogs](packages/effect-schema-i18n/README.md#locales) and a [React adapter](packages/effect-schema-i18n/README.md#react). |
 
-Install release candidates with the npm tag `next`. Run `pnpm build` for both, or `pnpm exec nx test @lazyworks-dev/effect-schema-i18n` for one project. Each package README covers examples and isolated npm consumer checks.
+Install the stable packages with npm's default `latest` tag. Run `pnpm build` for both, or `pnpm exec nx test @lazyworks-dev/effect-schema-i18n` for one project. Each package README covers examples and isolated npm consumer checks.
 
 ## Preparing a release
 

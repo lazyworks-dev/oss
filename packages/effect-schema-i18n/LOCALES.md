@@ -2,7 +2,7 @@
 
 [Available catalogs and imports](README.md#locales)
 
-The six RC.2 catalogs are drafts. A native speaker should review each one before v1. The tests check behavior and coverage. They cannot judge phrasing.
+The six optional catalogs ship as previews in v1. Keep each catalog in preview until a native speaker reviews its wording. The tests check behavior and coverage.
 
 ## Candidates
 

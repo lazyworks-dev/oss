@@ -2,10 +2,8 @@
 
 Localize Effect Schema errors in [forms](#tanstack-form), [React](#react) and [server responses](#server-validation). The core requires only Effect.
 
-The [optional catalogs](#locales) and `/react` entry point target `1.0.0-rc.2`. RC.1 supports English, Spanish and custom catalogs.
-
 ```sh
-npm install @lazyworks-dev/effect-schema-i18n@next effect@4.2.3
+npm install @lazyworks-dev/effect-schema-i18n effect@4.2.3
 ```
 
 ## One schema for forms and servers
@@ -33,7 +31,7 @@ Already handling an Effect failure? Use `es.format(error.issue)` for immediate t
 
 Pass `"en"`, `"es"` or a regional code like `"es-CO"` to `makeHooks`. Regional codes use the base catalog and keep the full code for labels and translations.
 
-Import other languages individually. Pass the catalog object to `makeHooks` or `useLocalizedSchema`. Each import adds only its own translations. The six catalogs below are [drafts for review](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/LOCALES.md).
+Import other languages individually. Pass the catalog object to `makeHooks` or `useLocalizedSchema`. Each import adds only its own translations. The six catalogs below are [previews awaiting native-speaker review](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/LOCALES.md).
 
 ```ts
 import { makeHooks } from "@lazyworks-dev/effect-schema-i18n";
