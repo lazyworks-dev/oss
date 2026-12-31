@@ -24,7 +24,7 @@ export const Event = S.Struct({
 export const EventForm = S.toType(Event);
 ```
 
-Pass your generated builders to `withSchemas`. Opt in per function. The original builders and existing functions stay unchanged.
+You can adopt `withSchemas` one function at a time.
 
 ```ts convex/events.ts
 // convex/events.ts
@@ -46,9 +46,15 @@ export const duration = query({
 Convex checks the native shape. The wrapper runs the full argument and result decoders for validation and passes through the original wire values. A reversed range fails before the handler runs. Both timestamps stay in milliseconds.
 
 - Supply `args` and `returns` for queries, mutations, actions and their internal variants. Use `S.Struct({})` for no arguments and `S.Null` for an explicit `null` result.
-- A failed result check aborts a mutation. An action's external side effects can already have happened.
+- A failed result check rolls back mutation writes. Actions may already have triggered external side effects.
 - Use synchronous, service-free codecs. Put authorization in your handler. For decoded defaults, normalization or custom errors, [decode explicitly](#decode-explicitly).
 - Keep the original codec. `S.toEncoded(Event)` drops the date ordering rule.
+
+### Return an Effect
+
+Use `withSchemas(server, { runEffect: Effect.runPromise })` for handlers that return Effects. Provide required services before returning the Effect.
+
+A custom runner can map failures to public errors. If the runner rejects, Convex rolls back the mutation. Returning a valid “declined” result commits the writes.
 
 ## React hooks
 

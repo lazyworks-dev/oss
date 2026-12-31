@@ -3,7 +3,7 @@ import { effectToConvexFields } from "@lazyworks-dev/effect-to-convex";
 import { withSchemas } from "@lazyworks-dev/effect-to-convex/server";
 import { defineTestApp } from "convex-test";
 import { defineSchema, defineTable } from "convex/server";
-import { succeed } from "effect/Effect";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
 const Event = S.Struct({
@@ -94,12 +94,71 @@ it("a failed result check aborts a write before it becomes visible", async () =>
   assert.strictEqual(await client.query(api.events.exists), false);
 });
 
+it("Effect mutations commit successful outcomes and roll back failures", async () => {
+  const app = defineTestApp({
+    schema: defineSchema({ events: defineTable(effectToConvexFields(Event)) }),
+  });
+  let runs = 0;
+  let calls = 0;
+
+  const { mutation, query } = withSchemas(app, {
+    runEffect: (program) => {
+      runs++;
+
+      return Effect.runPromise(
+        Effect.catch(program, () => Effect.fail(new Error("Mapped failure"))),
+      );
+    },
+  });
+  const { api, createTest } = app.defineModules({
+    events: {
+      save: mutation({
+        args: Event,
+        returns: S.Union([S.Int, S.Literal("declined")]),
+        handler: (ctx, event) => {
+          calls++;
+
+          return Effect.gen(function* () {
+            yield* Effect.promise(() => ctx.db.insert("events", event));
+
+            if (event.startsAt === 1) return yield* Effect.fail("private");
+            if (event.startsAt === 2) return 0.5;
+            if (event.startsAt === 3) return "declined" as const;
+
+            return event.startsAt;
+          });
+        },
+      }),
+      count: query({
+        args: S.Struct({}),
+        returns: S.Int,
+        handler: async (ctx) => (await ctx.db.query("events").collect()).length,
+      }),
+    },
+  });
+
+  const client = createTest();
+  const save = (startsAt: number) => client.mutation(api.events.save, { startsAt, endsAt: 10 });
+
+  await expect(save(11)).rejects.toThrow(/Invalid Convex arguments/);
+  expect([calls, runs]).toStrictEqual([0, 0]);
+
+  await expect(save(1)).rejects.toThrow(/Mapped failure/);
+  await expect(save(2)).rejects.toThrow(/Invalid Convex return value/);
+  assert.strictEqual(await client.query(api.events.count), 0);
+
+  assert.strictEqual(await save(3), "declined");
+  assert.strictEqual(await save(4), 4);
+  assert.strictEqual(await client.query(api.events.count), 2);
+  expect([calls, runs]).toStrictEqual([4, 4]);
+});
+
 it("actions and internal functions keep wire keys, optional fields and defaults", async () => {
   const app = defineTestApp({ schema: defineSchema({}) });
   const { action, internalAction, internalMutation, internalQuery } = withSchemas(app);
   const Page = S.Struct({
     limit: S.NumberFromString.check(S.isGreaterThan(0)),
-    cursor: S.String.pipe(S.withDecodingDefaultKey(succeed("first"))),
+    cursor: S.String.pipe(S.withDecodingDefaultKey(Effect.succeed("first"))),
   }).pipe(S.encodeKeys({ limit: "page_size" }));
 
   const echo = {
