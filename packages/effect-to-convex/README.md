@@ -1,6 +1,6 @@
 # @lazyworks-dev/effect-to-convex
 
-Derive Convex validators from Effect Schema. Use them [in a handler](#start-with-a-checked-handler) or [generate standalone TypeScript](#generation).
+Use an Effect schema to [validate wire values](#keep-wire-values-in-convex), [convert dates in React](#react-hooks) or [generate standalone validators](#generation).
 
 ```sh
 npm install @lazyworks-dev/effect-to-convex@next effect@4.2.3 convex@1.52.0
@@ -8,7 +8,70 @@ npm install @lazyworks-dev/effect-to-convex@next effect@4.2.3 convex@1.52.0
 
 ESM. Use Node 24.18+ for the CLI. See [peer ranges](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-to-convex/package.json) for supported versions.
 
-## Start with a checked handler
+## Keep wire values in Convex
+
+Define the rule on the values your form uses. Share this module between the app and Convex.
+
+```ts shared/event.ts
+// shared/event.ts
+import * as S from "effect/Schema";
+
+export const Event = S.Struct({
+  startsAt: S.DateFromMillis,
+  endsAt: S.DateFromMillis,
+}).check(S.makeFilter(({ startsAt, endsAt }) => startsAt < endsAt));
+
+export const EventForm = S.toType(Event);
+```
+
+Pass your generated builders to `withSchemas`. Opt in per function. The original builders and existing functions stay unchanged.
+
+```ts convex/events.ts
+// convex/events.ts
+import { withSchemas } from "@lazyworks-dev/effect-to-convex/server";
+import * as S from "effect/Schema";
+
+import { Event } from "../shared/event.js";
+import * as server from "./_generated/server.js";
+
+const { query } = withSchemas(server);
+
+export const duration = query({
+  args: Event,
+  returns: S.Int,
+  handler: (_ctx, { startsAt, endsAt }) => endsAt - startsAt,
+});
+```
+
+Convex checks the native shape. The wrapper runs the full argument and result decoders for validation and passes through the original wire values. A reversed range fails before the handler runs. Both timestamps stay in milliseconds.
+
+- Supply `args` and `returns` for queries, mutations, actions and their internal variants. Use `S.Struct({})` for no arguments and `S.Null` for an explicit `null` result.
+- A failed result check aborts a mutation. An action's external side effects can already have happened.
+- Use synchronous, service-free codecs. Put authorization in your handler. For decoded defaults, normalization or custom errors, [decode explicitly](#decode-explicitly).
+- Keep the original codec. `S.toEncoded(Event)` drops the date ordering rule.
+
+## React hooks
+
+React 18 or 19 is optional. Import hooks from `/react` in client code only. Use `EventForm` for a form that holds dates.
+
+```ts useDuration.ts
+// useDuration.ts
+import { useSchemaQuery } from "@lazyworks-dev/effect-to-convex/react";
+
+import { api } from "./convex/_generated/api.js";
+import { Event } from "./shared/event.js";
+
+export function useDuration(event: typeof Event.Type | undefined) {
+  return useSchemaQuery(api.events.duration, event ?? "skip", { args: Event });
+}
+```
+
+Pass `args` to encode inputs, `returns` to decode results, or both. Omitted sides use Convex wire types. Keep schemas stable across renders.
+
+- Queries return `undefined` while loading or skipped. Invalid input or output throws during render.
+- `useSchemaMutation(ref, codecs)` and `useSchemaAction(ref, codecs)` return async functions. Invalid inputs reject before a request is sent.
+
+## Decode explicitly
 
 Send `{ amount: "21" }` to this query. It returns `"42"`.
 
@@ -88,7 +151,7 @@ Use `--check` in CI. It fails on missing or stale files without writing. Write m
 
 Use whole validators for unions and dynamic records. Use string or ID record keys. Reserve `_id` and `_creationTime` for document shapes. See [Convex data types](https://docs.convex.dev/database/types).
 
-Unsupported shapes throw `ProjectionError` with `direction`, `path` and `kind`. Use encoded strings for dates, plain data for classes and finite shapes for recursive types. Required undefined values, heterogeneous tuples and mixed fixed and dynamic fields cannot be projected.
+Unsupported shapes throw `ProjectionError` with `direction`, `path` and `kind`. Use milliseconds or strings for dates, plain data for classes and finite shapes for recursive types. Required undefined values, heterogeneous tuples and mixed fixed and dynamic fields cannot be projected.
 
 ## Local verification
 

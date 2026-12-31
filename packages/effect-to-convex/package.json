@@ -13,6 +13,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./codegen": {
       "types": "./dist/codegen.d.ts",
       "import": "./dist/codegen.js"
@@ -40,17 +48,27 @@
   },
   "peerDependencies": {
     "convex": ">=1.51.2 <1.53.0",
-    "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3"
+    "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3",
+    "react": "^18.0.0 || ^19.0.0-0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true }
   },
   "devDependencies": {
+    "@types/jsdom": "30.0.0",
     "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "convex": "1.52.0",
     "convex-helpers": "0.1.140",
     "convex-test": "0.0.76",
     "effect": "4.2.3",
+    "jsdom": "31.3.0",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "rolldown": "1.6.0",
     "tsdown": "0.23.13",
     "typescript": "7.1.2",

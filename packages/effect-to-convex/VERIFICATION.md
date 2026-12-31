@@ -5,8 +5,9 @@ Start with [workspace checks](../../CONTRIBUTING.md#verify-changes). Run these f
 | Change | Check | Pass condition |
 | --- | --- | --- |
 | Handler or projection | `npm run example` | Direct and generated queries, mutations and actions agree. |
+| Server or React adapter | `npm run consumer` | Core and server pass without React. Hooks pass on React 18 and 19 at the Effect version endpoints. |
 | Generator | `npm exec --offline -- effect-to-convex examples/manifest.ts examples/generated.ts --check` | Fixture matches byte for byte. Omit `--check` to refresh it. |
-| Native validators | `npm run test:native` | Disposable local backend prints `LW_NATIVE_OK` after positive and negative cases. |
+| Native validators or server wrappers | `npm run test:native` | Disposable local backend prints `LW_NATIVE_OK` after checking valid wire values and invalid date ranges. |
 | Package or peers | `npm run consumer` | Strict installs pass types and runtime tests. Generated modules run without Effect. |
 | Release | `npm run matrix:all` | Every stable Effect 4 release passes against both Convex versions. |
 

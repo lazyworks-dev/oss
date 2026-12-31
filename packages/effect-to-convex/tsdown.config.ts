@@ -1,7 +1,9 @@
 import { defineConfig } from "tsdown";
 
+const entries = ["src/index.ts", "src/server.ts", "src/react.ts", "src/codegen.ts"];
+
 export default defineConfig({
-  entry: ["src/index.ts", "src/codegen.ts", "src/cli.ts"],
+  entry: [...entries, "src/cli.ts"],
   tsconfig: "./tsconfig.build.json",
   format: "esm",
   platform: "neutral",
@@ -10,5 +12,5 @@ export default defineConfig({
   fixedExtension: false,
   hash: false,
   clean: true,
-  dts: { generator: "oxc", entry: ["src/index.ts", "src/codegen.ts"] },
+  dts: { generator: "oxc", entry: entries },
 });

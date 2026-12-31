@@ -76,6 +76,46 @@ const stageReact = Effect.fn("docs.react")(function* (dir: string, name: string,
   }
 });
 
+// Typecheck the linked client and server snippets with Convex's generated API shape.
+const stageConvex = Effect.fn("docs.convex")(function* (dir: string, markdown: string) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+  const root = path.join(dir, "effect-to-convex", "examples", "readme");
+  const generated = path.join(root, "convex", "_generated");
+
+  yield* fs.makeDirectory(generated, { recursive: true });
+  yield* fs.makeDirectory(path.join(root, "shared"), { recursive: true });
+
+  for (const file of ["shared/event.ts", "convex/events.ts", "useDuration.ts"]) {
+    const code = markdown.split("```ts " + file + "\n")[1]?.split("\n```")[0];
+    if (!code) throw new Error("Missing Convex example " + file);
+
+    yield* fs.writeFileString(path.join(root, file), code);
+  }
+
+  const names = [
+    "query",
+    "mutation",
+    "action",
+    "internalQuery",
+    "internalMutation",
+    "internalAction",
+  ];
+  const exports = names.map((name) => name + "Generic as " + name);
+
+  yield* fs.writeFileString(
+    path.join(generated, "server.ts"),
+    `export { ${exports.join(", ")} } from "convex/server";`,
+  );
+  yield* fs.writeFileString(
+    path.join(generated, "api.ts"),
+    `
+    import type { ApiFromModules } from "convex/server";
+    export declare const api: ApiFromModules<{ events: typeof import("../events.js") }>;
+  `,
+  );
+});
+
 // Extract from the installed tarball so missing README files and stale examples fail CI.
 export const examples = Effect.fn("docs.examples")(function* (dir: string, name: string) {
   const fs = yield* FileSystem;
@@ -87,6 +127,7 @@ export const examples = Effect.fn("docs.examples")(function* (dir: string, name:
   yield* checkLinks(markdown, name);
   yield* checkExports(root, markdown);
   yield* stageReact(dir, name, markdown);
+  if (name === "effect-to-convex") yield* stageConvex(dir, markdown);
 
   const examples: string[] = [];
 

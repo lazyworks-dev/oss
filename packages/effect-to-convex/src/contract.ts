@@ -2,6 +2,7 @@ import { map, type Result } from "effect/Result";
 import * as S from "effect/Schema";
 
 import { effectToConvex, effectToConvexFields, type Native } from "./validators.js";
+import { wire } from "./wire.js";
 
 type ArgsSchema = S.ConstraintDecoder<unknown> & { readonly Encoded: object };
 
@@ -29,20 +30,6 @@ export function effectArgs<A extends ArgsSchema>(
       return result.success;
     },
   };
-}
-
-// Only called after projection and successful encoding. Native bytes are opaque.
-// Copy containers rather than casting a possibly frozen Effect array to a mutable one.
-function wire<T>(value: T): Native<T>;
-function wire(value: unknown): unknown {
-  if (value === null || typeof value !== "object" || value instanceof ArrayBuffer) return value;
-  if (Array.isArray(value)) return value.map(wire);
-
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([, member]) => member !== undefined)
-      .map(([key, member]) => [key, wire(member)]),
-  );
 }
 
 /** Encode application values for the native Convex return validator.

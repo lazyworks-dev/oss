@@ -3,6 +3,7 @@ import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 
 import {
+  addDependencies,
   effectVersions,
   install,
   matrix,
@@ -22,6 +23,8 @@ const fixtures = [
   "test/types.ts",
   "test/app.test.ts",
   "test/contract.test.ts",
+  "test/server.test.ts",
+  "test/server.types.ts",
   "test/native.test.ts",
   "test/projection.test.ts",
   "test/rejections.test.ts",
@@ -56,6 +59,27 @@ const checkGenerated = Effect.fn("convex.checkGenerated")(function* (dir: string
 
 const tsc = "node_modules/typescript/bin/tsc";
 
+const checkReact = Effect.fn("convex.react")(function* (dir: string, minimum: boolean) {
+  const pkg = yield* readPackage();
+  const react = minimum
+    ? ["react@18.3.1", "react-dom@18.3.1", "@types/react@18.3.33", "@types/react-dom@18.3.7"]
+    : ["react", "react-dom", "@types/react", "@types/react-dom"].map(
+        (name) => name + "@" + pkg.versionOf(name),
+      );
+
+  yield* addDependencies(dir, [
+    ...react,
+    "jsdom@" + pkg.versionOf("jsdom"),
+    "@types/jsdom@" + pkg.versionOf("@types/jsdom"),
+  ]);
+  yield* copy(dir, ["test/react.types.ts", "test/react.test.ts", "test/react-query.test.ts"]);
+  yield* node(dir, tsc, "--noEmit");
+
+  const result = yield* node(dir, "--test", "test/react*.test.ts");
+
+  console.log(react[0], result.match(/pass \d+/)?.[0]);
+});
+
 const standalone = Effect.fn("convex.standalone")(function* (convex: string, typescript: string) {
   const fs = yield* FileSystem;
   const dir = yield* fs.makeTempDirectoryScoped({ prefix: "generated-" });
@@ -84,6 +108,7 @@ const standalone = Effect.fn("convex.standalone")(function* (convex: string, typ
 
 const main = Effect.gen(function* () {
   const fs = yield* FileSystem;
+  const path = yield* Path;
   const pkg = yield* readPackage();
   const releases = ["1.51.2", pkg.versionOf("convex")];
   const pinned = pkg.versionOf("effect");
@@ -120,6 +145,10 @@ const main = Effect.gen(function* () {
     yield* verifyPeer(dir, pkg.name, "effect", effect);
     yield* verifyPeer(dir, pkg.name, "convex", convex);
 
+    if (yield* fs.exists(path.join(dir, "node_modules/react/package.json"))) {
+      throw new Error("Core and server installs must work without React");
+    }
+
     yield* copy(dir, fixtures);
     yield* checkGenerated(dir);
     yield* node(dir, tsc, "--noEmit");
@@ -128,6 +157,8 @@ const main = Effect.gen(function* () {
     const example = yield* node(dir, "examples/run.ts");
 
     console.log("Effect", effect, "Convex", convex, tests.match(/pass \d+/)?.[0], example.trim());
+
+    if (effect === "4.0.0" || effect === pinned) yield* checkReact(dir, effect === "4.0.0");
   }, Effect.scoped);
 
   yield* matrix(cases, check);
