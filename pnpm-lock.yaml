@@ -183,6 +183,8 @@ settings:
 
 overrides:
   nx>minimatch: 11.0.31
+  nx@24.2.1>@isaacs/nonrecursive-glob-match: 1.1.14
+  convex@1.52.0>ws: 8.23.4
 
 importers:
 
@@ -713,9 +715,6 @@ packages:
     resolution: {integrity: sha512-CL4nppmpWo1svGPodwBuNSHEWWU2WTV01LIlJD8RBkNy8uekFYU4HpaYHqC1t/4dkV3kYIhJUzC3lB6EYp13Jg==}
     cpu: [x64]
     os: [win32]
-
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
   '@isaacs/nonrecursive-glob-match@1.1.14':
     resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
@@ -2004,18 +2003,6 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
@@ -2286,8 +2273,6 @@ snapshots:
 
   '@fallow-cli/win32-x64-msvc@4.1.0':
     optional: true
-
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.14': {}
 
@@ -2739,7 +2724,7 @@ snapshots:
     dependencies:
       esbuild: 0.27.0
       prettier: 3.10.3
-      ws: 8.23.1
+      ws: 8.23.4
     optionalDependencies:
       react: 19.3.1
     transitivePeerDependencies:
@@ -2966,7 +2951,7 @@ snapshots:
       '@emnapi/core': 1.11.3
       '@emnapi/runtime': 1.11.3
       '@emnapi/wasi-threads': 1.2.3
-      '@isaacs/nonrecursive-glob-match': 1.1.0
+      '@isaacs/nonrecursive-glob-match': 1.1.14
       '@jest/diff-sequences': 30.3.0
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       '@tybys/wasm-util': 0.10.3
@@ -3361,8 +3346,6 @@ snapshots:
       strip-ansi: 6.0.1
 
   wrappy@1.0.2: {}
-
-  ws@8.23.1: {}
 
   ws@8.23.4: {}
 

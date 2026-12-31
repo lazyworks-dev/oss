@@ -6,11 +6,8 @@ packages:
 allowBuilds:
   nx: false
   esbuild: false
-# Exact releases inside pnpm’s 24-hour window. Remove after 2026-12-31 02:31 UTC.
-minimumReleaseAgeExclude:
-  - effect@4.2.3
-  - '@effect/platform-node-shared@4.2.3'
-  - minimatch@11.0.31
-# Nx 24.2.1 pins minimatch 11.0.8. Remove once Nx ships a patched version.
+# Development tools pin older patches. Isolated npm consumers use the upstream peers.
 overrides:
   'nx>minimatch': '11.0.31'
+  'nx@24.2.1>@isaacs/nonrecursive-glob-match': '1.1.14'
+  'convex@1.52.0>ws': '8.23.4'
