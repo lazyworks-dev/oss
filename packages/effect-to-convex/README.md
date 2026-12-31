@@ -153,6 +153,24 @@ Use whole validators for unions and dynamic records. Use string or ID record key
 
 Unsupported shapes throw `ProjectionError` with `direction`, `path` and `kind`. Use milliseconds or strings for dates, plain data for classes and finite shapes for recursive types. Required undefined values, heterogeneous tuples and mixed fixed and dynamic fields cannot be projected.
 
+## Test a contract
+
+```ts test/readme.test.ts
+import { expect, it } from "@effect/vitest";
+import { effectArgs } from "@lazyworks-dev/effect-to-convex";
+import { Effect, Schema as S } from "effect";
+
+const input = effectArgs(S.Struct({ amount: S.NumberFromString }));
+
+it.effect("decodes a wire amount before calculation", () =>
+  Effect.gen(function* () {
+    const order = yield* Effect.fromResult(input.decodeResult({ amount: "21" }));
+
+    expect(order.amount).toBe(21);
+  }),
+);
+```
+
 ## Local verification
 
 [Packed consumers, local backend and benchmarks](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-to-convex/VERIFICATION.md)

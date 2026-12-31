@@ -9,6 +9,7 @@ import {
   matrix,
   pack,
   readPackage,
+  runTests,
   verifyPeer,
 } from "../../../libs/tooling/consumers.mts";
 import { node, run } from "../../../libs/tooling/runtime.mts";
@@ -35,19 +36,13 @@ const prepareTests = Effect.fn("i18n.prepareTests")(function* (dir: string) {
 });
 
 // Test the adapter independently of TanStack and the workspace's React 19 install.
-const react18 = Effect.fn("i18n.react18")(function* (dir: string, tsc: string, tsx: string) {
+const react18 = Effect.fn("i18n.react18")(function* (dir: string, tsc: string) {
   const fs = yield* FileSystem;
   const path = yield* Path;
 
   yield* addDependencies(
     dir,
-    [
-      "react@18.3.1",
-      "react-dom@18.3.1",
-      "@types/react@18.3.33",
-      "@types/react-dom@18.3.7",
-      "tsx@" + tsx,
-    ],
+    ["react@18.3.1", "react-dom@18.3.1", "@types/react@18.3.33", "@types/react-dom@18.3.7"],
     probe,
   );
 
@@ -58,9 +53,7 @@ const react18 = Effect.fn("i18n.react18")(function* (dir: string, tsc: string, t
   }
 
   yield* node(dir, tsc, "--noEmit");
-  const result = yield* node(dir, "--import", "tsx", "--test", suite);
-
-  console.log("React 18", result.match(/pass \d+/)?.[0]);
+  console.log("React 18 passed", yield* runTests(dir, suite));
 });
 
 const main = Effect.gen(function* () {
@@ -85,6 +78,8 @@ const main = Effect.gen(function* () {
       [
         tarball,
         "effect@" + version,
+        "@effect/vitest@" + version,
+        "vitest@" + pkg.versionOf("vitest"),
         "@tanstack/form-core@" + pkg.versionOf("@tanstack/form-core"),
         "@types/node@" + pkg.versionOf("@types/node"),
       ],
@@ -127,11 +122,9 @@ const main = Effect.gen(function* () {
       ...suites,
     );
 
-    const result = yield* node(dir, "--test", ...suites);
+    console.log(version, "passed", yield* runTests(dir, ...suites));
 
-    console.log(version, result.match(/pass \d+/)?.[0]);
-
-    if (version === "4.0.0") yield* react18(dir, tsc, pkg.versionOf("tsx"));
+    if (version === "4.0.0") yield* react18(dir, tsc);
   });
 
   console.log(probe ? "Peer-free probe" : "Strict peers", versions);

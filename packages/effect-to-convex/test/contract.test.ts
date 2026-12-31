@@ -1,9 +1,8 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import { convexBytes, effectArgs, effectReturns } from "@lazyworks-dev/effect-to-convex";
 import { defineTestApp } from "convex-test";
 import { defineSchema } from "convex/server";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import { makeFormatterStandardSchemaV1 } from "effect/SchemaIssue";
 
@@ -11,7 +10,7 @@ const Positive = S.NumberFromString.check(S.isGreaterThan(0));
 const input = effectArgs(S.Struct({ amount: Positive }));
 const output = effectReturns(Positive);
 
-void test("wire validation, decoding and return encoding run at the handler boundary", async () => {
+it("wire validation, decoding and return encoding run at the handler boundary", async () => {
   const app = defineTestApp({ schema: defineSchema({}) });
   let calls = 0;
 
@@ -32,50 +31,49 @@ void test("wire validation, decoding and return encoding run at the handler boun
 
   const client = api.createTest();
 
-  assert.equal(await client.query(api.api.calculator.double, { amount: "21" }), "42");
-  await assert.rejects(
-    client.query(api.api.calculator.double, { amount: "-1" }),
+  assert.strictEqual(await client.query(api.api.calculator.double, { amount: "21" }), "42");
+  await expect(client.query(api.api.calculator.double, { amount: "-1" })).rejects.toThrow(
     /Invalid Convex arguments/,
   );
-  assert.equal(calls, 1);
+  assert.strictEqual(calls, 1);
 });
 
-void test("typed results allow localization without throwing submitted data", () => {
+it("typed results allow localization without throwing submitted data", () => {
   const bad = input.decodeResult({ amount: "secret-value" });
 
-  assert.equal(bad._tag, "Failure");
-  assert.throws(() => input.decode({ amount: "secret-value" }), {
-    name: "TypeError",
-    message: "Invalid Convex arguments",
-  });
-  assert.equal(output.encode(2), "2");
+  assert.ok(bad._tag === "Failure");
+  assert.throws(
+    () => input.decode({ amount: "secret-value" }),
+    TypeError,
+    /^Invalid Convex arguments$/,
+  );
+  assert.strictEqual(output.encode(2), "2");
   assert.throws(() => output.encode(-1), /Invalid Convex return value/);
 });
 
-void test("encodeResult keeps structured return issues for server-side handling", () => {
-  const totals = effectReturns(S.Struct({ net: Positive, tax: Positive }));
-  const encoded = totals.encodeResult({ net: 5, tax: 1 });
+it.effect("encodeResult keeps structured return issues for server-side handling", () =>
+  Effect.gen(function* () {
+    const totals = effectReturns(S.Struct({ net: Positive, tax: Positive }));
+    const encoded = yield* Effect.fromResult(totals.encodeResult({ net: 5, tax: 1 }));
 
-  assert.equal(encoded._tag, "Success");
-  assert.deepEqual(encoded.success, { net: "5", tax: "1" });
+    expect(encoded).toStrictEqual({ net: "5", tax: "1" });
 
-  const rejected = totals.encodeResult({ net: -1, tax: 0 });
+    const error = yield* Effect.fromResult(totals.encodeResult({ net: -1, tax: 0 })).pipe(
+      Effect.flip,
+    );
 
-  assert.equal(rejected._tag, "Failure");
+    const { issues } = makeFormatterStandardSchemaV1()(error.issue);
 
-  const { issues } = makeFormatterStandardSchemaV1()(rejected.failure.issue);
+    expect(issues.map(({ path }) => path)).toStrictEqual([["net"], ["tax"]]);
+    assert.throws(
+      () => totals.encode({ net: -1, tax: 0 }),
+      TypeError,
+      /^Invalid Convex return value$/,
+    );
+  }),
+);
 
-  assert.deepEqual(
-    issues.map(({ path }) => path),
-    [["net"], ["tax"]],
-  );
-  assert.throws(() => totals.encode({ net: -1, tax: 0 }), {
-    name: "TypeError",
-    message: "Invalid Convex return value",
-  });
-});
-
-void test("Convex receives mutable arrays, omitted optionals and native bytes without changing the input", () => {
+it("Convex receives mutable arrays, omitted optionals and native bytes without changing the input", () => {
   const result = effectReturns(
     S.Struct({
       items: S.Array(S.Struct({ amount: S.NumberFromString, note: S.optional(S.String) })),
@@ -92,15 +90,15 @@ void test("Convex receives mutable arrays, omitted optionals and native bytes wi
 
   const encoded = result.encodeResult(value);
 
-  assert.equal(encoded._tag, "Success");
+  assert.ok(encoded._tag === "Success");
 
   for (const wire of [encoded.success, result.encode(value)]) {
-    assert.deepEqual(wire, { items: [{ amount: "3" }], data });
-    assert.equal(wire.data, data);
+    expect(wire).toStrictEqual({ items: [{ amount: "3" }], data });
+    assert.strictEqual(wire.data, data);
 
     wire.items.push({ amount: "5" });
   }
 
-  assert.equal(value.items.length, 1);
+  assert.strictEqual(value.items.length, 1);
   assert.ok(Object.hasOwn(value.items[0]!, "note"));
 });
