@@ -8,6 +8,11 @@
 - Run `pnpm check` and `pnpm test` before submitting changes.
 - For [public API triage](CONTRIBUTING.md#public-api-triage) and [documentation review](CONTRIBUTING.md#documentation-review), use the contributor criteria.
 
+## GitHub and skills
+
+- For GitHub account selection, dependent PRs and merge verification, follow [GitHub delivery](CONTRIBUTING.md#github-delivery). Use `gh-stack-compact` for stack operations.
+- Edit only locally authored skills. Keep [installed skills](README.md#optional-agent-skills) intact. Put project conventions in the relevant guide, link it here and automate mechanical checks.
+
 ## Readability
 
 - Separate logical blocks with one blank line. Apply this to handwritten code, tests, scripts and examples. See [Contributing](CONTRIBUTING.md) for review criteria.

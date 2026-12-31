@@ -23,7 +23,7 @@ Restore the project skills for Codex and Cursor from the repository root.
 npx --yes skills@1.13.1 install --frozen-lockfile --agent codex cursor
 ```
 
-The lockfile pins Matt Pocock's skills, Caveman, Fallow, Anthropic's frontend-design and Leonxlnx's Taste collection. Review third-party instructions and scripts before use. The installed files in `.agents/skills/` stay local and are excluded from Nx. Builds and tests do not require them.
+Review third-party instructions and scripts before use. The installed files in `.agents/skills/` stay local and are excluded from Nx. Builds and tests do not require them.
 
 ## Libraries
 
