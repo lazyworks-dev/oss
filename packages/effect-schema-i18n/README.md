@@ -153,22 +153,30 @@ console.log(es.toFormErrors(parsed.value)?.fields.code); // ["La longitud máxim
 Validate one fixture and reuse its descriptors to check each catalog.
 
 ```ts
-import assert from "node:assert/strict";
-
 import { makeHooks } from "@lazyworks-dev/effect-schema-i18n";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
 const Order = S.Struct({ code: S.String.check(S.isMaxLength(4)) });
-const result = S.decodeUnknownResult(Order)({ code: "ABCDE" });
+const Expected = S.Struct({
+  en: S.Tuple([S.Literal("Maximum length is 4.")]),
+  es: S.Tuple([S.Literal("La longitud máxima es 4.")]),
+});
 
-assert.equal(result._tag, "Failure");
+const checkTranslations = Effect.gen(function* () {
+  // Expect the fixture to fail validation.
+  const error = yield* S.decodeUnknownEffect(Order)({ code: "ABCDE" }).pipe(Effect.flip);
+  const en = makeHooks("en");
+  const es = makeHooks("es");
+  const errors = en.describe(error.issue);
 
-const en = makeHooks("en");
-const es = makeHooks("es");
-const errors = en.describe(result.failure.issue);
+  yield* S.decodeUnknownEffect(Expected)({
+    en: errors.map(en.render),
+    es: errors.map(es.render),
+  });
+});
 
-assert.deepEqual(errors.map(en.render), ["Maximum length is 4."]);
-assert.deepEqual(errors.map(es.render), ["La longitud máxima es 4."]);
+await Effect.runPromise(checkTranslations);
 ```
 
 ## Customize error messages
