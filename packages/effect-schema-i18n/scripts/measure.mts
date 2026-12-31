@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-
+import { assert } from "@effect/vitest";
 import { build, VERSION } from "rolldown";
 
 import { gzipSize } from "../../../libs/tooling/size.mts";
@@ -14,11 +13,11 @@ async function bundle(entry: string, includePeer = false) {
     write: false,
   });
 
-  assert.equal(output.length, 1);
+  assert.strictEqual(output.length, 1);
 
   const chunk = output[0];
 
-  assert.equal(chunk.type, "chunk");
+  assert.strictEqual(chunk.type, "chunk");
   return chunk;
 }
 
@@ -39,7 +38,7 @@ export async function measureCatalogs(core: string, catalogs: readonly string[])
 
     assert.deepEqual(chunk.moduleIds.filter(includesCatalog).map(normalize), [normalize(entry)]);
     assert.deepEqual(chunk.imports, []);
-    assert.equal(chunk.exports.length, 1);
+    assert.strictEqual(chunk.exports.length, 1);
 
     console.log(chunk.exports[0], await gzipSize(chunk.code), "gzip");
   }
@@ -50,7 +49,7 @@ export async function measure(entry: string, version: string) {
   for (const includePeer of [false, true]) {
     const chunk = await bundle(entry, includePeer);
 
-    assert.equal(chunk.imports.length === 0, includePeer);
+    assert.strictEqual(chunk.imports.length === 0, includePeer);
     assert.ok(chunk.imports.every((id) => id.startsWith("effect/")));
     assert.deepEqual([...chunk.exports].sort(), [
       "DescriptorSchema",
@@ -79,11 +78,11 @@ export async function measure(entry: string, version: string) {
 
       const local = lib.defineLocale("es-CO", { required: () => "Completa el campo." }, "es");
 
-      assert.equal(
+      assert.strictEqual(
         lib.makeHooks(local).render({ path: [], message: { key: "required" } }),
         "Completa el campo.",
       );
-      assert.equal(
+      assert.strictEqual(
         lib.makeHooks("es").render({ path: [], message: { key: "required" } }),
         "Campo obligatorio.",
       );

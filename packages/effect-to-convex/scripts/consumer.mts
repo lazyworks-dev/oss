@@ -9,6 +9,7 @@ import {
   matrix,
   pack,
   readPackage,
+  runTests,
   validators,
   verifyPeer,
 } from "../../../libs/tooling/consumers.mts";
@@ -75,9 +76,11 @@ const checkReact = Effect.fn("convex.react")(function* (dir: string, minimum: bo
   yield* copy(dir, ["test/react.types.ts", "test/react.test.ts", "test/react-query.test.ts"]);
   yield* node(dir, tsc, "--noEmit");
 
-  const result = yield* node(dir, "--test", "test/react*.test.ts");
-
-  console.log(react[0], result.match(/pass \d+/)?.[0]);
+  console.log(
+    react[0],
+    "passed",
+    yield* runTests(dir, "test/react.test.ts", "test/react-query.test.ts"),
+  );
 });
 
 const standalone = Effect.fn("convex.standalone")(function* (convex: string, typescript: string) {
@@ -128,7 +131,7 @@ const main = Effect.gen(function* () {
   const cases = [...new Set(effects)].flatMap((effect) =>
     releases.map((convex) => ({ effect, convex })),
   );
-  const tools = ["typescript", "@types/node", "convex-test"].map(
+  const tools = ["typescript", "@types/node", "convex-test", "vitest"].map(
     (name) => name + "@" + pkg.versionOf(name),
   );
 
@@ -141,7 +144,13 @@ const main = Effect.gen(function* () {
   }) {
     const dir = yield* fs.makeTempDirectoryScoped({ prefix: "effect-convex-" });
 
-    yield* install(dir, [tarball, "effect@" + effect, "convex@" + convex, ...tools]);
+    yield* install(dir, [
+      tarball,
+      "effect@" + effect,
+      "@effect/vitest@" + effect,
+      "convex@" + convex,
+      ...tools,
+    ]);
     yield* verifyPeer(dir, pkg.name, "effect", effect);
     yield* verifyPeer(dir, pkg.name, "convex", convex);
 
@@ -153,10 +162,10 @@ const main = Effect.gen(function* () {
     yield* checkGenerated(dir);
     yield* node(dir, tsc, "--noEmit");
 
-    const tests = yield* node(dir, "--test", "test/*.test.ts");
+    const tests = yield* runTests(dir, "test/");
     const example = yield* node(dir, "examples/run.ts");
 
-    console.log("Effect", effect, "Convex", convex, tests.match(/pass \d+/)?.[0], example.trim());
+    console.log("Effect", effect, "Convex", convex, "passed", tests, example.trim());
 
     if (effect === "4.0.0" || effect === pinned) yield* checkReact(dir, effect === "4.0.0");
   }, Effect.scoped);

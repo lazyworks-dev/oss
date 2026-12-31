@@ -150,33 +150,26 @@ console.log(es.toFormErrors(parsed.value)?.fields.code); // ["La longitud máxim
 
 ## Test translations
 
-Validate one fixture and reuse its descriptors to check each catalog.
+Validate one fixture and reuse its descriptors to check each catalog. Install Vitest 5 and the version of `@effect/vitest` matching your Effect version as development dependencies.
 
-```ts
+```ts test/readme.test.ts
+import { expect, it } from "@effect/vitest";
 import { makeHooks } from "@lazyworks-dev/effect-schema-i18n";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import { Effect, Schema as S } from "effect";
 
 const Order = S.Struct({ code: S.String.check(S.isMaxLength(4)) });
-const Expected = S.Struct({
-  en: S.Tuple([S.Literal("Maximum length is 4.")]),
-  es: S.Tuple([S.Literal("La longitud máxima es 4.")]),
-});
 
-const checkTranslations = Effect.gen(function* () {
-  // Expect the fixture to fail validation.
-  const error = yield* S.decodeUnknownEffect(Order)({ code: "ABCDE" }).pipe(Effect.flip);
-  const en = makeHooks("en");
-  const es = makeHooks("es");
-  const errors = en.describe(error.issue);
+it.effect("renders the same error in English and Spanish", () =>
+  Effect.gen(function* () {
+    const error = yield* S.decodeUnknownEffect(Order)({ code: "ABCDE" }).pipe(Effect.flip);
+    const en = makeHooks("en");
+    const es = makeHooks("es");
+    const errors = en.describe(error.issue);
 
-  yield* S.decodeUnknownEffect(Expected)({
-    en: errors.map(en.render),
-    es: errors.map(es.render),
-  });
-});
-
-await Effect.runPromise(checkTranslations);
+    expect(errors.map(en.render)).toEqual(["Maximum length is 4."]);
+    expect(errors.map(es.render)).toEqual(["La longitud máxima es 4."]);
+  }),
+);
 ```
 
 ## Customize error messages

@@ -6,7 +6,7 @@ import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 import * as S from "effect/Schema";
 
-import { npm } from "./runtime.mts";
+import { node, npm } from "./runtime.mts";
 
 const Package = S.Struct({
   name: S.String,
@@ -104,6 +104,41 @@ export function addDependencies(dir: string, dependencies: readonly string[], pr
     ...dependencies,
   );
 }
+
+const parseReport = S.decodeUnknownSync(
+  S.fromJsonString(S.Struct({ numPassedTests: S.Int, numTotalTests: S.Int })),
+);
+
+// Resolve from the isolated consumer so the workspace cannot supply a missing test runner.
+export const runTests = Effect.fn("consumer.runTests")(function* (
+  cwd: string,
+  ...filters: string[]
+) {
+  const path = yield* Path;
+  const consumer = createRequire(path.join(cwd, "package.json"));
+  const cli = path.join(path.dirname(consumer.resolve("vitest/package.json")), "vitest.mjs");
+  const fs = yield* FileSystem;
+  const report = yield* fs.makeTempFileScoped({ suffix: ".json" });
+
+  yield* node(
+    cwd,
+    cli,
+    "run",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=" + report,
+    "--maxWorkers=2",
+    ...filters,
+  );
+
+  const { numPassedTests, numTotalTests } = parseReport(yield* fs.readFileString(report));
+
+  if (!numPassedTests || numPassedTests !== numTotalTests) {
+    throw new Error(cwd + " passed " + numPassedTests + " of " + numTotalTests + " tests");
+  }
+
+  return numPassedTests;
+});
 
 // Exercise the npm-installed executable by its public name. Never fetch a missing binary.
 export function validators(dir: string, ...args: string[]) {

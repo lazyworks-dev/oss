@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import {
   convexBytes,
   convexId,
@@ -35,20 +33,18 @@ for (const [label, schema, kind] of [
   ["reserved key", S.Struct({ $test: S.String }), "Objects"],
   ["symbol key", S.Struct({ [Symbol("a")]: S.String }), "Objects"],
 ] as const) {
-  void test(`reject ${label} with nested context`, () => {
-    assert.throws(
-      () => output(S.Struct({ item: schema })),
-      (e: unknown) =>
-        e instanceof ProjectionError &&
-        e.direction === "decoded" &&
-        e.path.startsWith('$["item"]') &&
-        e.kind === kind &&
-        e.message.length > 30,
-    );
+  it(`reject ${label} with nested context`, () => {
+    const error = assert.throws(() => output(S.Struct({ item: schema })), ProjectionError);
+
+    assert.instanceOf(error, ProjectionError);
+    assert.strictEqual(error.direction, "decoded");
+    assert.ok(error.path.startsWith('$["item"]'));
+    assert.strictEqual(error.kind, kind);
+    assert.isAbove(error.message.length, 30);
   });
 }
 
-void test("optional schemas require object fields", () => {
+it("optional schemas require object fields", () => {
   assert.throws(() => input(S.optionalKey(S.String)), ProjectionError);
   assert.throws(() => input(S.Array(S.optionalKey(S.String))), ProjectionError);
   assert.throws(() => fields(S.Record(S.String, S.Boolean)), ProjectionError);
@@ -59,15 +55,15 @@ void test("optional schemas require object fields", () => {
   assert.throws(() => fields(S.optionalKey(S.Struct({ a: S.String }))), ProjectionError);
 });
 
-void test("encoded class and date are representable", () => {
-  assert.deepEqual(input(Entry), v.object({ name: v.string() }));
-  assert.deepEqual(input(S.DateFromString), v.string());
+it("encoded class and date are representable", () => {
+  expect(input(Entry)).toStrictEqual(v.object({ name: v.string() }));
+  expect(input(S.DateFromString)).toStrictEqual(v.string());
 });
 
-void test("explicit native declarations enforce basic shapes", () => {
+it("explicit native declarations enforce basic shapes", () => {
   assert.throws(() => convexId("_invalid"));
-  assert.equal(S.is(convexId("items"))(""), false);
-  assert.equal(S.is(convexId("items"))("string"), true);
-  assert.equal(S.is(convexBytes)(new ArrayBuffer(4)), true);
-  assert.equal(S.is(convexBytes)(new Uint8Array(4)), false);
+  assert.strictEqual(S.is(convexId("items"))(""), false);
+  assert.strictEqual(S.is(convexId("items"))("string"), true);
+  assert.strictEqual(S.is(convexBytes)(new ArrayBuffer(4)), true);
+  assert.strictEqual(S.is(convexBytes)(new Uint8Array(4)), false);
 });

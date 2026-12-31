@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import {
   effectArgs,
   effectOutputToConvex,
@@ -15,7 +13,7 @@ import { transform } from "effect/SchemaGetter";
 
 import { Page } from "../examples/contracts.ts";
 
-void test("projection never runs user transformations", () => {
+it("projection never runs user transformations", () => {
   const calls: string[] = [];
 
   const codec = S.String.pipe(
@@ -31,45 +29,45 @@ void test("projection never runs user transformations", () => {
     }),
   );
 
-  assert.deepEqual(effectToConvex(codec), v.string());
-  assert.deepEqual(effectOutputToConvex(codec), v.number());
+  expect(effectToConvex(codec)).toStrictEqual(v.string());
+  expect(effectOutputToConvex(codec)).toStrictEqual(v.number());
   assert.match(generate({ result: { schema: codec, direction: "decoded" } }), /v.float64/);
-  assert.deepEqual(calls, []);
-  assert.equal(S.decodeUnknownSync(codec)("1"), 1);
-  assert.equal(S.encodeSync(codec)(1), "1");
-  assert.deepEqual(calls, ["decode", "encode"]);
+  expect(calls).toStrictEqual([]);
+  assert.strictEqual(S.decodeUnknownSync(codec)("1"), 1);
+  assert.strictEqual(S.encodeSync(codec)(1), "1");
+  expect(calls).toStrictEqual(["decode", "encode"]);
 });
 
-void test("defaulting codec has different native inputs and outputs", () => {
+it("defaulting codec has different native inputs and outputs", () => {
   const encoded = v.object({ limit: v.optional(v.string()) });
   const decoded = v.object({ limit: v.number() });
 
-  assert.deepEqual(effectToConvex(Page), encoded);
-  assert.deepEqual(effectOutputToConvex(Page), decoded);
-  assert.deepEqual(effectToConvexFields(Page), encoded.fields);
-  assert.deepEqual(effectOutputToConvexFields(Page), decoded.fields);
+  expect(effectToConvex(Page)).toStrictEqual(encoded);
+  expect(effectOutputToConvex(Page)).toStrictEqual(decoded);
+  expect(effectToConvexFields(Page)).toStrictEqual(encoded.fields);
+  expect(effectOutputToConvexFields(Page)).toStrictEqual(decoded.fields);
 
   const page = effectArgs(Page);
 
-  assert.deepEqual(page.decode({}), { limit: 25 });
+  expect(page.decode({})).toStrictEqual({ limit: 25 });
   assert.throws(() => page.decode({ limit: "oops" }), /Invalid Convex arguments/);
 });
 
-void test("nonempty arrays preserve item codecs and leave cardinality to Effect", () => {
+it("nonempty arrays preserve item codecs and leave cardinality to Effect", () => {
   const line = S.Struct({ amount: S.NumberFromString });
   const items = S.NonEmptyArray(line);
 
-  assert.deepEqual(effectToConvex(items), v.array(v.object({ amount: v.string() })));
-  assert.deepEqual(effectOutputToConvex(items), v.array(v.object({ amount: v.number() })));
+  expect(effectToConvex(items)).toStrictEqual(v.array(v.object({ amount: v.string() })));
+  expect(effectOutputToConvex(items)).toStrictEqual(v.array(v.object({ amount: v.number() })));
 
   const order = effectArgs(S.Struct({ items }));
 
-  assert.equal(order.decodeResult({ items: [] })._tag, "Failure");
-  assert.deepEqual(order.decode({ items: [{ amount: "2" }] }), { items: [{ amount: 2 }] });
+  assert.strictEqual(order.decodeResult({ items: [] })._tag, "Failure");
+  expect(order.decode({ items: [{ amount: "2" }] })).toStrictEqual({ items: [{ amount: 2 }] });
   assert.match(generate({ lines: { schema: items, direction: "encoded" } }), /v\.array\(v\.object/);
 });
 
-void test("optional fields remove nested undefined alternatives but keep null and required children", () => {
+it("optional fields remove nested undefined alternatives but keep null and required children", () => {
   const options = S.Struct({
     name: S.optional(S.UndefinedOr(S.String)),
     amount: S.optionalKey(S.NullOr(S.UndefinedOr(S.NumberFromString))),
@@ -79,8 +77,7 @@ void test("optional fields remove nested undefined alternatives but keep null an
     [effectToConvex, v.string()],
     [effectOutputToConvex, v.number()],
   ] as const) {
-    assert.deepEqual(
-      convert(options),
+    expect(convert(options)).toStrictEqual(
       v.object({
         name: v.optional(v.string()),
         amount: v.optional(v.union(amount, v.null())),

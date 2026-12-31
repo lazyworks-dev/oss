@@ -9,6 +9,14 @@ Test through the same interfaces consumers use. A rewrite that preserves behavio
 - Keep helpers private. Reach them through the behavior they support.
 - Run `pnpm check` to catch private imports in tests, fixtures and examples. Check package contents separately at release time.
 
+### Library tests
+
+Import `it`, `assert` and `expect` from `@effect/vitest`. Use `it.effect` with `Effect.gen` for Effect programs. Return the program directly so the runner manages its scope. Use ordinary `it` for synchronous or Promise-based APIs.
+
+Both packages pin `@effect/vitest` to their Effect version. Each compatibility run installs the matching adapter for the version under test. Keep Vitest and its adapter in development dependencies.
+
+Each package README includes a `ts test/readme.test.ts` code fence. The packed consumer typechecks and runs that test against the installed package.
+
 ## Write code in paragraphs
 
 Indentation shows nesting. A blank line marks a change of purpose.

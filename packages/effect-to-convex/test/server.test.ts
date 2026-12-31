@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import { effectToConvexFields } from "@lazyworks-dev/effect-to-convex";
 import { withSchemas } from "@lazyworks-dev/effect-to-convex/server";
 import { defineTestApp } from "convex-test";
@@ -13,7 +11,7 @@ const Event = S.Struct({
   endsAt: S.DateFromMillis,
 }).check(S.makeFilter(({ startsAt, endsAt }) => startsAt < endsAt));
 
-void test("a mutation checks the domain rule before calling a handler with milliseconds", async () => {
+it("a mutation checks the domain rule before calling a handler with milliseconds", async () => {
   const app = defineTestApp({ schema: defineSchema({}) });
   const { mutation } = withSchemas(app);
   const calls: number[] = [];
@@ -36,16 +34,16 @@ void test("a mutation checks the domain rule before calling a handler with milli
   const valid = { startsAt: 1000, endsAt: 2000 };
 
   for (const endsAt of [999, 1000, 1000.5, NaN, 8640000000000001]) {
-    await assert.rejects(client.mutation(api.events.save, { ...valid, endsAt }), {
+    await expect(client.mutation(api.events.save, { ...valid, endsAt })).rejects.toMatchObject({
       message: "Invalid Convex arguments",
     });
   }
 
-  assert.deepEqual(await client.mutation(api.events.save, valid), valid);
-  assert.deepEqual(calls, [1000]);
+  expect(await client.mutation(api.events.save, valid)).toStrictEqual(valid);
+  expect(calls).toStrictEqual([1000]);
 });
 
-void test("queries validate resolved wire results without leaking invalid values", async () => {
+it("queries validate resolved wire results without leaking invalid values", async () => {
   const app = defineTestApp({ schema: defineSchema({}) });
   const { query } = withSchemas(app);
   const { api, createTest } = app.defineModules({
@@ -58,13 +56,13 @@ void test("queries validate resolved wire results without leaking invalid values
     },
   });
 
-  await assert.rejects(createTest().query(api.events.read, {}), {
+  await expect(createTest().query(api.events.read, {})).rejects.toMatchObject({
     name: "TypeError",
     message: "Invalid Convex return value",
   });
 });
 
-void test("a failed result check aborts a write before it becomes visible", async () => {
+it("a failed result check aborts a write before it becomes visible", async () => {
   const app = defineTestApp({
     schema: defineSchema({ events: defineTable(effectToConvexFields(Event)) }),
   });
@@ -90,14 +88,13 @@ void test("a failed result check aborts a write before it becomes visible", asyn
 
   const client = createTest();
 
-  await assert.rejects(
+  await expect(
     client.mutation(api.events.create, { startsAt: 1000, endsAt: 2000 }),
-    /Invalid Convex return value/,
-  );
-  assert.equal(await client.query(api.events.exists), false);
+  ).rejects.toThrow(/Invalid Convex return value/);
+  assert.strictEqual(await client.query(api.events.exists), false);
 });
 
-void test("actions and internal functions keep wire keys, optional fields and defaults", async () => {
+it("actions and internal functions keep wire keys, optional fields and defaults", async () => {
   const app = defineTestApp({ schema: defineSchema({}) });
   const { action, internalAction, internalMutation, internalQuery } = withSchemas(app);
   const Page = S.Struct({
@@ -122,13 +119,12 @@ void test("actions and internal functions keep wire keys, optional fields and de
   const client = createTest();
   const page = { page_size: "007" };
 
-  assert.deepEqual(await client.action(api.pages.run, page), page);
-  assert.deepEqual(await client.action(internal.pages.send, page), page);
-  assert.deepEqual(await client.mutation(internal.pages.save, page), page);
-  assert.deepEqual(await client.query(internal.pages.read, page), page);
+  expect(await client.action(api.pages.run, page)).toStrictEqual(page);
+  expect(await client.action(internal.pages.send, page)).toStrictEqual(page);
+  expect(await client.mutation(internal.pages.save, page)).toStrictEqual(page);
+  expect(await client.query(internal.pages.read, page)).toStrictEqual(page);
 
-  await assert.rejects(
-    client.action(api.pages.run, { page_size: "0" }),
+  await expect(client.action(api.pages.run, { page_size: "0" })).rejects.toThrow(
     /Invalid Convex arguments/,
   );
 });
