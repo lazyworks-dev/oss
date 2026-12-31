@@ -24,7 +24,7 @@ export const Event = S.Struct({
 export const EventForm = S.toType(Event);
 ```
 
-Pass your generated builders to `withSchemas`. Opt in per function. The original builders and existing functions stay unchanged.
+You can adopt `withSchemas` one function at a time.
 
 ```ts convex/events.ts
 // convex/events.ts
@@ -46,9 +46,15 @@ export const duration = query({
 Convex checks the native shape. The wrapper runs the full argument and result decoders for validation and passes through the original wire values. A reversed range fails before the handler runs. Both timestamps stay in milliseconds.
 
 - Supply `args` and `returns` for queries, mutations, actions and their internal variants. Use `S.Struct({})` for no arguments and `S.Null` for an explicit `null` result.
-- A failed result check aborts a mutation. An action's external side effects can already have happened.
+- A failed result check rolls back mutation writes. Actions may already have triggered external side effects.
 - Use synchronous, service-free codecs. Put authorization in your handler. For decoded defaults, normalization or custom errors, [decode explicitly](#decode-explicitly).
 - Keep the original codec. `S.toEncoded(Event)` drops the date ordering rule.
+
+### Return an Effect
+
+Use `withSchemas(server, { runEffect: Effect.runPromise })` for handlers that return Effects. Provide required services before returning the Effect.
+
+A custom runner can map failures to public errors. If the runner rejects, Convex rolls back the mutation. Returning a valid “declined” result commits the writes.
 
 ## React hooks
 
@@ -152,6 +158,24 @@ Use `--check` in CI. It fails on missing or stale files without writing. Write m
 Use whole validators for unions and dynamic records. Use string or ID record keys. Reserve `_id` and `_creationTime` for document shapes. See [Convex data types](https://docs.convex.dev/database/types).
 
 Unsupported shapes throw `ProjectionError` with `direction`, `path` and `kind`. Use milliseconds or strings for dates, plain data for classes and finite shapes for recursive types. Required undefined values, heterogeneous tuples and mixed fixed and dynamic fields cannot be projected.
+
+## Test a contract
+
+```ts test/readme.test.ts
+import { expect, it } from "@effect/vitest";
+import { effectArgs } from "@lazyworks-dev/effect-to-convex";
+import { Effect, Schema as S } from "effect";
+
+const input = effectArgs(S.Struct({ amount: S.NumberFromString }));
+
+it.effect("decodes a wire amount before calculation", () =>
+  Effect.gen(function* () {
+    const order = yield* Effect.fromResult(input.decodeResult({ amount: "21" }));
+
+    expect(order.amount).toBe(21);
+  }),
+);
+```
 
 ## Local verification
 

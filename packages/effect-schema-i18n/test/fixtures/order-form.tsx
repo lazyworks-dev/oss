@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-
+import { assert } from "@effect/vitest";
 import { JSDOM } from "jsdom";
 import { act, type ComponentProps } from "react";
 

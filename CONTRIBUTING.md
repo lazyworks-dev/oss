@@ -8,6 +8,8 @@ Test through the same interfaces consumers use. A rewrite that preserves behavio
 - Exercise success, failure and edge cases. Assert public types, results, errors and observable effects.
 - Keep helpers private. Reach them through the behavior they support.
 - Run `pnpm check` to catch private imports in tests, fixtures and examples. Check package contents separately at release time.
+- Return Effect programs directly from `it.effect` so the runner manages their scope. Use `it` for synchronous and Promise-based APIs.
+- Match `@effect/vitest` to the Effect version under test, including in compatibility runs.
 
 ## Write code in paragraphs
 
@@ -29,6 +31,8 @@ Indentation shows nesting. A blank line marks a change of purpose.
 
 Start with a failing behavior test. Follow [workspace setup](README.md#getting-started).
 
-Run `npm run test:packed` for API, README or transport changes. It installs both tarballs, runs the TypeScript README examples, typechecks the React snippets and checks a Convex rejection through TanStack Form. It then runs both test suites and type checks in isolation.
+Run `npm run test:packed` for API, README or transport changes. It checks both installed packages in isolation, including the Convex to TanStack Form flow.
+
+Keep each README test in a `ts test/readme.test.ts` fence so the packed consumer can extract, typecheck and run it.
 
 For releases, follow [the checklist](RELEASING.md).

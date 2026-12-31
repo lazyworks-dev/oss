@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import { useSchemaQuery } from "@lazyworks-dev/effect-to-convex/react";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
@@ -37,7 +35,7 @@ function subscription() {
   return { client, listeners, requests, publish };
 }
 
-void test("queries preserve skip, loading and reactive updates while converting dates", async () => {
+it("queries preserve skip, loading and reactive updates while converting dates", async () => {
   const { client, listeners, requests, publish } = subscription();
   const { window } = new JSDOM("<main></main>");
   const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
@@ -68,27 +66,27 @@ void test("queries preserve skip, loading and reactive updates while converting 
 
   try {
     await render(true);
-    assert.equal(value, undefined);
-    assert.deepEqual(requests, []);
+    assert.strictEqual(value, undefined);
+    expect(requests).toStrictEqual([]);
 
     await render(false);
-    assert.equal(value, undefined);
-    assert.deepEqual(requests, [{ after: 1000 }]);
+    assert.strictEqual(value, undefined);
+    expect(requests).toStrictEqual([{ after: 1000 }]);
 
     await act(async () => publish(2000));
-    assert.deepEqual(value, new Date(2000));
+    expect(value).toStrictEqual(new Date(2000));
 
     const before = value;
     await render(false);
-    assert.equal(value, before);
-    assert.equal(requests.length, 1);
+    assert.strictEqual(value, before);
+    assert.strictEqual(requests.length, 1);
 
     await act(async () => publish(3000));
-    assert.deepEqual(value, new Date(3000));
+    expect(value).toStrictEqual(new Date(3000));
 
     await render(true);
-    assert.equal(value, undefined);
-    assert.equal(listeners.size, 0);
+    assert.strictEqual(value, undefined);
+    assert.strictEqual(listeners.size, 0);
   } finally {
     await act(async () => root.unmount());
     window.close();

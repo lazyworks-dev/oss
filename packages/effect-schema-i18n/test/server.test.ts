@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import {
   decodeDescriptors,
   DescriptorSchema,
@@ -9,43 +7,50 @@ import {
   toStandardSchemaV1,
   type Descriptor,
 } from "@lazyworks-dev/effect-schema-i18n";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
-test("retranslate server constraints without forwarding input or throwing away duplicate fields", () => {
-  const schema = S.Struct({ items: S.Array(S.Struct({ code: S.String.check(S.isMaxLength(4)) })) });
-  const result = S.decodeUnknownResult(schema)({ items: [{ code: "do-not-echo" }] });
+it.effect(
+  "retranslate server constraints without forwarding input or throwing away duplicate fields",
+  () =>
+    Effect.gen(function* () {
+      const schema = S.Struct({
+        items: S.Array(S.Struct({ code: S.String.check(S.isMaxLength(4)) })),
+      });
+      const error = yield* S.decodeUnknownEffect(schema)({ items: [{ code: "do-not-echo" }] }).pipe(
+        Effect.flip,
+      );
 
-  assert.equal(result._tag, "Failure");
+      const en = makeHooks("en");
+      const data = en.describe(error.issue);
+      const serialized = JSON.stringify(data);
 
-  const en = makeHooks("en");
-  const data = en.describe(result.failure.issue);
-  const serialized = JSON.stringify(data);
+      assert.ok(!serialized.includes("do-not-echo"));
 
-  assert.ok(!serialized.includes("do-not-echo"));
+      const parsed = decodeDescriptors(JSON.parse(serialized));
 
-  const parsed = decodeDescriptors(JSON.parse(serialized));
+      assert.ok(parsed._tag === "Some");
 
-  assert.equal(parsed._tag, "Some");
+      const received = parsed.value;
 
-  const received = parsed.value;
+      expect(received).toStrictEqual(data);
+      expect(S.encodeSync(S.Array(DescriptorSchema))(received)).toStrictEqual(data);
 
-  assert.deepEqual(received, data);
-  assert.deepEqual(S.encodeSync(S.Array(DescriptorSchema))(received), data);
+      const es = makeHooks("es");
 
-  const es = makeHooks("es");
+      expect(es.toFormErrors(received)).toStrictEqual({
+        fields: { "items[0].code": ["La longitud máxima es 4."] },
+        form: undefined,
+      });
+      expect(en.toFormErrors([...received, ...received])?.fields["items[0].code"]).toStrictEqual([
+        "Maximum length is 4.",
+        "Maximum length is 4.",
+      ]);
+      assert.strictEqual(es.toFormErrors([]), undefined);
+    }),
+);
 
-  assert.deepEqual(es.toFormErrors(received), {
-    fields: { "items[0].code": ["La longitud máxima es 4."] },
-    form: undefined,
-  });
-  assert.deepEqual(en.toFormErrors([...received, ...received])?.fields["items[0].code"], [
-    "Maximum length is 4.",
-    "Maximum length is 4.",
-  ]);
-  assert.equal(es.toFormErrors([]), undefined);
-});
-
-test("preserve root and ambiguous paths at form level without redirecting errors", () => {
+it("preserve root and ambiguous paths at form level without redirecting errors", () => {
   const paths = [
     [],
     ["a.b"],
@@ -61,32 +66,32 @@ test("preserve root and ambiguous paths at form level without redirecting errors
     paths.map((path) => ({ path, message: { key: "required" } })),
   );
 
-  assert.deepEqual(result?.fields, {});
-  assert.equal(result?.form?.length, paths.length);
+  expect(result?.fields).toStrictEqual({});
+  assert.strictEqual(result?.form?.length, paths.length);
 });
 
-test("partial catalogs inherit the requested locale without mutating it", () => {
+it("partial catalogs inherit the requested locale without mutating it", () => {
   const locale = defineLocale("es-CO", { required: () => "Completa este campo." }, "es");
   const descriptor: Descriptor = { path: [], message: { key: "required" } };
 
-  assert.equal(makeHooks(locale).render(descriptor), "Completa este campo.");
-  assert.equal(makeHooks("es").render(descriptor), "Campo obligatorio.");
-  assert.equal(
+  assert.strictEqual(makeHooks(locale).render(descriptor), "Completa este campo.");
+  assert.strictEqual(makeHooks("es").render(descriptor), "Campo obligatorio.");
+  assert.strictEqual(
     makeHooks(locale).render({ path: [], message: { key: "maxLength", limit: 4 } }),
     "La longitud máxima es 4.",
   );
 });
 
-test("default Standard Schema adapter uses the English catalog", async () => {
+it("default Standard Schema adapter uses the English catalog", async () => {
   const result = await toStandardSchemaV1(S.Number)["~standard"].validate("do-not-echo");
 
-  assert.deepEqual(result.issues, [{ path: [], message: "Enter a number." }]);
+  expect(result.issues).toStrictEqual([{ path: [], message: "Enter a number." }]);
 });
 
-test("a malformed server response never means validation succeeded", () => {
+it("a malformed server response never means validation succeeded", () => {
   const valid = { path: ["items", 0, "code"], message: { key: "required" } };
 
-  assert.deepEqual(decodeDescriptors([])._tag, "Some");
+  expect(decodeDescriptors([])._tag).toStrictEqual("Some");
 
   for (const input of [
     null,
@@ -103,11 +108,11 @@ test("a malformed server response never means validation succeeded", () => {
     [{ ...valid, path: [-1] }],
     [{ ...valid, path: [1.5] }],
   ]) {
-    assert.equal(decodeDescriptors(input)._tag, "None");
+    assert.strictEqual(decodeDescriptors(input)._tag, "None");
   }
 });
 
-test("transport validates dates, decimal strings and constraint bounds before rendering", () => {
+it("transport validates dates, decimal strings and constraint bounds before rendering", () => {
   const closed = { exclusiveMinimum: false, exclusiveMaximum: false };
 
   for (const message of [
@@ -129,11 +134,11 @@ test("transport validates dates, decimal strings and constraint bounds before re
       ...closed,
     },
   ]) {
-    assert.equal(decodeDescriptors([{ path: [], message }])._tag, "None", message.key);
+    assert.strictEqual(decodeDescriptors([{ path: [], message }])._tag, "None", message.key);
   }
 });
 
-test("negative and arbitrarily large integer endpoints retain their exact values", () => {
+it("negative and arbitrarily large integer endpoints retain their exact values", () => {
   const huge = "9".repeat(100);
 
   for (const [minimum, maximum] of [
@@ -154,11 +159,11 @@ test("negative and arbitrarily large integer endpoints retain their exact values
     const value = [{ path: [], message }];
     const decoded = decodeDescriptors(value);
 
-    assert.equal(decoded._tag, "Some");
-    assert.deepEqual(decoded.value, value);
+    assert.ok(decoded._tag === "Some");
+    expect(decoded.value).toStrictEqual(value);
 
     if (minimum !== maximum) {
-      assert.equal(
+      assert.strictEqual(
         decodeDescriptors([
           { path: [], message: { ...message, minimum: maximum, maximum: minimum } },
         ])._tag,

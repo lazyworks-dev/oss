@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import { convexBytes } from "@lazyworks-dev/effect-to-convex";
 import { useSchemaAction, useSchemaMutation } from "@lazyworks-dev/effect-to-convex/react";
 import { withSchemas } from "@lazyworks-dev/effect-to-convex/server";
@@ -30,7 +28,7 @@ const Event = S.Struct({
   endsAt: S.DateFromMillis,
 }).check(S.makeFilter(({ startsAt, endsAt }) => startsAt < endsAt));
 
-void test("a mutation sends milliseconds and receives dates through both adapters", async () => {
+it("a mutation sends milliseconds and receives dates through both adapters", async () => {
   const app = defineTestApp({ schema: defineSchema({}) });
   const { mutation } = withSchemas(app);
   const { api, createTest } = app.defineModules({
@@ -59,16 +57,18 @@ void test("a mutation sends milliseconds and receives dates through both adapter
   );
   const event = { startsAt: new Date(1000), endsAt: new Date(2000) };
 
-  await assert.rejects(save({ ...event, endsAt: new Date(500) }), /Invalid Convex arguments/);
-  assert.deepEqual(requests, []);
+  await expect(save({ ...event, endsAt: new Date(500) })).rejects.toThrow(
+    /Invalid Convex arguments/,
+  );
+  expect(requests).toStrictEqual([]);
 
   const saved = await save(event);
 
-  assert.deepEqual(requests, [{ startsAt: 1000, endsAt: 2000 }]);
-  assert.deepEqual(saved, { ...event, endsAt: new Date(3000) });
+  expect(requests).toStrictEqual([{ startsAt: 1000, endsAt: 2000 }]);
+  expect(saved).toStrictEqual({ ...event, endsAt: new Date(3000) });
 });
 
-void test("an action can convert just its arguments or just its response", async () => {
+it("an action can convert just its arguments or just its response", async () => {
   const ref = makeFunctionReference<"action", { at: number }, number>("events:notify");
   const schedule = S.Struct({ at: S.DateFromMillis });
   const client = new ConvexReactClient("http://127.0.0.1:3210");
@@ -80,12 +80,12 @@ void test("an action can convert just its arguments or just its response", async
   const send = renderHook(client, () => useSchemaAction(ref, { args: schedule }));
   const receive = renderHook(client, () => useSchemaAction(ref, { returns: S.DateFromMillis }));
 
-  assert.equal(await send({ at: new Date(1000) }), 2000);
-  assert.deepEqual(await receive({ at: 2000 }), new Date(3000));
-  await assert.rejects(receive({ at: 1.5 }), /Invalid Convex return value/);
+  assert.strictEqual(await send({ at: new Date(1000) }), 2000);
+  expect(await receive({ at: 2000 })).toStrictEqual(new Date(3000));
+  await expect(receive({ at: 1.5 })).rejects.toThrow(/Invalid Convex return value/);
 });
 
-void test("argument encoding respects wire keys and bytes while omitting undefined fields", async () => {
+it("argument encoding respects wire keys and bytes while omitting undefined fields", async () => {
   const Upload = S.Struct({
     startsAt: S.DateFromMillis,
     label: S.optional(S.String),
@@ -115,7 +115,7 @@ void test("argument encoding respects wire keys and bytes while omitting undefin
   const data = new Uint8Array([1, 2, 3]).buffer;
   const form = Object.freeze({ startsAt: new Date(1000), label: undefined, data });
 
-  assert.equal(await save(form), "saved");
-  assert.deepEqual(requests, [{ starts_at: 1000, data }]);
-  assert.equal(form.startsAt.getTime(), 1000);
+  assert.strictEqual(await save(form), "saved");
+  expect(requests).toStrictEqual([{ starts_at: 1000, data }]);
+  assert.strictEqual(form.startsAt.getTime(), 1000);
 });

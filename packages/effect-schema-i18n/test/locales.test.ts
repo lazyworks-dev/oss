@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import {
   decodeDescriptors,
   makeHooks,
@@ -57,7 +55,7 @@ function checkConstraints(text: string, message: Message) {
   if ("limit" in message) checkLimit(text, message.limit);
 
   if ("minimum" in message) {
-    assert.doesNotMatch(text, /[[\]()<>≤≥]/u);
+    assert.notMatch(text, /[[\]()<>≤≥]/u);
     checkLimit(text, message.minimum);
     checkLimit(text, message.maximum);
   }
@@ -70,46 +68,43 @@ const ranges = [
 ] as const;
 
 for (const [locale, code, required, tooLong] of languages) {
-  test(
-    code + " formats field and server errors without changing the selected language",
-    async () => {
-      const hooks = makeHooks<typeof code>(locale);
-      const [schema, input] = cases.required;
-      const result = await hooks.standardSchema(schema)["~standard"].validate(input);
+  it(code + " formats field and server errors without changing the selected language", async () => {
+    const hooks = makeHooks<typeof code>(locale);
+    const [schema, input] = cases.required;
+    const result = await hooks.standardSchema(schema)["~standard"].validate(input);
 
-      assert.equal(typeof locale === "string" ? locale : locale.code, code);
-      assert.deepEqual(result.issues, [{ path: ["x"], message: required }]);
+    assert.strictEqual(typeof locale === "string" ? locale : locale.code, code);
+    expect(result.issues).toStrictEqual([{ path: ["x"], message: required }]);
 
-      const parsed = decodeDescriptors([
-        { path: ["items", 0, "code"], message: { key: "maxLength", limit: 4 } },
-      ]);
+    const parsed = decodeDescriptors([
+      { path: ["items", 0, "code"], message: { key: "maxLength", limit: 4 } },
+    ]);
 
-      assert.equal(parsed._tag, "Some");
-      assert.deepEqual(hooks.toFormErrors(parsed.value)?.fields["items[0].code"], [tooLong]);
-      assert.equal(
-        server.render({ path: [], message: { key: "required" } }),
-        "This field is required.",
-      );
-    },
-  );
+    assert.ok(parsed._tag === "Some");
+    expect(hooks.toFormErrors(parsed.value)?.fields["items[0].code"]).toStrictEqual([tooLong]);
+    assert.strictEqual(
+      server.render({ path: [], message: { key: "required" } }),
+      "This field is required.",
+    );
+  });
 
-  test(code + " translates every key and preserves only public constraints", () => {
+  it(code + " translates every key and preserves only public constraints", () => {
     const hooks = makeHooks<typeof code>(locale);
     const keys = new Set(samples.map(({ message }) => message.key));
 
-    assert.equal(keys.size, Object.keys(cases).length + 2);
+    assert.strictEqual(keys.size, Object.keys(cases).length + 2);
 
     for (const descriptor of samples) {
       const text = hooks.render(descriptor);
 
       assert.ok(text.trim());
       assert.ok(!text.includes(secret));
-      assert.notEqual(text, server.render(descriptor), descriptor.message.key);
+      assert.notStrictEqual(text, server.render(descriptor), descriptor.message.key);
       checkConstraints(text, descriptor.message);
     }
   });
 
-  test(code + " distinguishes all four combinations of open and closed boundaries", () => {
+  it(code + " distinguishes all four combinations of open and closed boundaries", () => {
     const hooks = makeHooks<typeof code>(locale);
 
     for (const range of ranges) {
@@ -128,12 +123,12 @@ for (const [locale, code, required, tooLong] of languages) {
         results.add(text);
       }
 
-      assert.equal(results.size, 4, range.key);
+      assert.strictEqual(results.size, 4, range.key);
     }
   });
 }
 
-test("Arabic keeps each signed limit and date readable in RTL text", () => {
+it("Arabic keeps each signed limit and date readable in RTL text", () => {
   const hooks = makeHooks(ar);
   const number = hooks.render({ path: [], message: { key: "greaterThan", limit: -1.5 } });
   const interval = hooks.render({

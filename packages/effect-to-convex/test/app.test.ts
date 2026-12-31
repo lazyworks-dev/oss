@@ -1,38 +1,35 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { assert, expect, it } from "@effect/vitest";
 
 import { example, modes } from "../examples/app.ts";
 
 for (const [mode, validators] of Object.entries(modes)) {
-  void test(`${mode} accepts strings or omission, validates before decoding and re-encodes`, async () => {
+  it(`${mode} accepts strings or omission, validates before decoding and re-encodes`, async () => {
     const { api, createTest } = example(validators);
     const t = createTest();
     const { list, save, exportPage } = api.inventory;
 
-    assert.deepEqual(await t.query(list, {}), { limit: 25 });
-    assert.deepEqual(await t.query(list, { limit: "7" }), { limit: 7 });
+    expect(await t.query(list, {})).toStrictEqual({ limit: 25 });
+    expect(await t.query(list, { limit: "7" })).toStrictEqual({ limit: 7 });
     // @ts-expect-error send a malformed wire representation
-    await assert.rejects(t.query(list, { limit: 7 }), /Validator error/);
-    await assert.rejects(t.query(list, { limit: "oops" }), /integer/);
-    await assert.rejects(t.query(list, { limit: "0" }), /greater|positive|>/);
-    assert.deepEqual(await t.action(exportPage, {}), { limit: "25" });
+    await expect(t.query(list, { limit: 7 })).rejects.toThrow(/Validator error/);
+    await expect(t.query(list, { limit: "oops" })).rejects.toThrow(/integer/);
+    await expect(t.query(list, { limit: "0" })).rejects.toThrow(/greater|positive|>/);
+    expect(await t.action(exportPage, {})).toStrictEqual({ limit: "25" });
 
     const id = await t.mutation(save, { limit: "9" });
 
-    assert.equal((await t.run((ctx) => ctx.db.get("pages", id)))?.limit, 9);
-    await assert.rejects(
+    assert.strictEqual((await t.run((ctx) => ctx.db.get("pages", id)))?.limit, 9);
+    await expect(
       // @ts-expect-error the stored value must be numeric
       t.run((ctx) => ctx.db.insert("pages", { limit: "9" })),
-      /Validator error/,
-    );
-    await assert.rejects(
+    ).rejects.toThrow(/Validator error/);
+    await expect(
       // @ts-expect-error decoded defaults are required
       t.run((ctx) => ctx.db.insert("pages", {})),
-      /Validator error/,
-    );
+    ).rejects.toThrow(/Validator error/);
   });
 
-  void test(`${mode} distinguishes untouched, assigned and cleared, rejects wrong table`, async () => {
+  it(`${mode} distinguishes untouched, assigned and cleared, rejects wrong table`, async () => {
     const { api, createTest } = example(validators);
     const t = createTest();
     const item = await t.run((ctx) => ctx.db.insert("items", {}));
@@ -43,20 +40,19 @@ for (const [mode, validators] of Object.entries(modes)) {
     await t.mutation(assign, { item, owner });
     await t.mutation(assign, { item });
 
-    assert.equal((await read())?.owner, owner);
-    await assert.rejects(
+    assert.strictEqual((await read())?.owner, owner);
+    await expect(
       // @ts-expect-error exercise wrong-table argument validation
       t.mutation(assign, { item, owner: item }),
-      /Validator error: Expected one of id, null/,
-    );
-    assert.equal((await read())?.owner, owner);
+    ).rejects.toThrow(/Validator error: Expected one of id, null/);
+    assert.strictEqual((await read())?.owner, owner);
 
     await t.mutation(assign, { item, owner: null });
 
-    assert.equal((await read())?.owner, null);
+    assert.strictEqual((await read())?.owner, null);
   });
 
-  void test(`${mode} round-trips floats, int64s, bytes, arrays and records`, async () => {
+  it(`${mode} round-trips floats, int64s, bytes, arrays and records`, async () => {
     const { api, createTest } = example(validators);
     const t = createTest();
 
@@ -72,7 +68,7 @@ for (const [mode, validators] of Object.entries(modes)) {
           tags: { a: [false, true] as boolean[] },
         } as const;
 
-        assert.deepEqual(await t.query(api.inventory.echo, { data }), data);
+        expect(await t.query(api.inventory.echo, { data })).toStrictEqual(data);
       }
     }
   });

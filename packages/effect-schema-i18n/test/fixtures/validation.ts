@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-
+import { assert } from "@effect/vitest";
 import * as Schema from "effect/Schema";
 
 export const secret = "private-input-987";
@@ -8,7 +7,7 @@ export const options = { errors: "all", reportInput: true, onExcessProperty: "er
 export function failure(schema: Schema.ConstraintDecoder<unknown>, input: unknown) {
   const result = Schema.decodeUnknownResult(schema, options)(input);
 
-  assert.equal(result._tag, "Failure");
+  assert.ok(result._tag === "Failure");
 
   return result.failure.issue;
 }

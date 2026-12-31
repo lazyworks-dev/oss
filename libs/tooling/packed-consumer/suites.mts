@@ -2,10 +2,11 @@ import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 
-import { addDependencies, readPackage } from "../consumers.mts";
+import { addDependencies, readPackage, runTests } from "../consumers.mts";
 import { node } from "../runtime.mts";
 
 const testTools = [
+  "@effect/vitest",
   "@tanstack/react-form",
   "@types/jsdom",
   "@types/react",
@@ -15,7 +16,7 @@ const testTools = [
   "react",
   "react-dom",
   "rolldown",
-  "tsx",
+  "vitest",
   "zod",
 ];
 
@@ -26,6 +27,9 @@ const stage = Effect.fn("consumer.stage")(function* (dir: string, name: string) 
   const cwd = path.join(dir, name);
   const files = yield* fs.glob([`packages/${name}/{test,examples}/**/*.{ts,tsx,mts}`]);
 
+  if (!files.some((file) => /\.test\.[mt]sx?$/.test(file)))
+    throw new Error("No test files found for " + name);
+
   for (const file of files) {
     const target = path.join(cwd, path.relative(source, file));
 
@@ -35,22 +39,7 @@ const stage = Effect.fn("consumer.stage")(function* (dir: string, name: string) 
 
   yield* fs.copyFile(path.join(source, "tsconfig.json"), path.join(cwd, "tsconfig.json"));
 
-  return {
-    cwd,
-    files: files
-      .filter((file) => /\.test\.[mt]sx?$/.test(file))
-      .map((file) => path.relative(source, file)),
-  };
-});
-
-const test = Effect.fn("consumer.test")(function* (cwd: string, files: string[]) {
-  const loader = files.some((name) => name.endsWith(".tsx")) ? ["--import", "tsx"] : [];
-  const result = yield* node(cwd, ...loader, "--test", "--test-reporter=tap", ...files);
-  const passed = result.match(/# pass (\d+)/)?.[1];
-
-  if (!passed || passed === "0") throw new Error("No passing tests in " + cwd);
-
-  return passed;
+  return cwd;
 });
 
 // Add test-only tools after the minimal consumer passes, so they cannot hide a missing peer.
@@ -68,11 +57,10 @@ export const suites = Effect.fn("consumer.suites")(function* (dir: string, packa
   yield* addDependencies(dir, [...tools]);
 
   for (const name of packages) {
-    const { cwd, files } = yield* stage(dir, name);
-    if (!files.length) throw new Error("No test files found for " + name);
+    const cwd = yield* stage(dir, name);
 
     yield* node(dir, "node_modules/typescript/bin/tsc", "--project", name, "--noEmit");
-    const passed = yield* test(cwd, files);
+    const passed = yield* runTests(cwd, "test/");
 
     console.log(name + " passed " + passed + " tests from the installed tarball");
   }

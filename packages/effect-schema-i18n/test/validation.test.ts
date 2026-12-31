@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import { makeHooks, toStandardSchemaV1, type Locale } from "@lazyworks-dev/effect-schema-i18n";
 import { fr } from "@lazyworks-dev/effect-schema-i18n/locales/fr";
 import * as Effect from "effect/Effect";
@@ -10,7 +8,7 @@ import * as Issue from "effect/SchemaIssue";
 
 import { failure, form, input, options, secret } from "./fixtures/validation.ts";
 
-test("concurrent adapters for one schema stay independent", async () => {
+it("concurrent adapters for one schema stay independent", async () => {
   const adapter = (locale: Locale) => toStandardSchemaV1(form, makeHooks(locale))["~standard"];
   const en = adapter("en");
   const es = adapter("es");
@@ -19,8 +17,8 @@ test("concurrent adapters for one schema stay independent", async () => {
     [en, es, es, en].map(async (a) => (await a.validate(input)).issues?.[0]?.message),
   );
 
-  assert.equal("~standard" in form, false);
-  assert.deepEqual(results, [
+  assert.strictEqual("~standard" in form, false);
+  expect(results).toStrictEqual([
     "This field is required.",
     "Campo obligatorio.",
     "Campo obligatorio.",
@@ -28,16 +26,16 @@ test("concurrent adapters for one schema stay independent", async () => {
   ]);
 });
 
-test("native hooks remain usable on a fresh schema", async () => {
+it("native hooks remain usable on a fresh schema", async () => {
   const schema = Schema.Struct({ title: Schema.String });
   const adapter = Schema.toStandardSchemaV1(schema, makeHooks("es"));
 
-  assert.deepEqual(await adapter["~standard"].validate({}), {
+  expect(await adapter["~standard"].validate({})).toStrictEqual({
     issues: [{ path: ["title"], message: "Campo obligatorio." }],
   });
 });
 
-test("malformed range flags and impossible length metadata fall back safely", () => {
+it("malformed range flags and impossible length metadata fall back safely", () => {
   const format = Issue.makeFormatterStandardSchemaV1(makeHooks("es"));
 
   const malformed: Schema.Annotations.Filter[] = [
@@ -53,13 +51,13 @@ test("malformed range flags and impossible length metadata fall back safely", ()
   for (const { representation } of malformed) {
     const schema = Schema.String.check(Schema.makeFilter(() => false, { representation }));
 
-    assert.deepEqual(format(failure(schema, secret)).issues, [
+    expect(format(failure(schema, secret)).issues).toStrictEqual([
       { path: [], message: "Valor no válido." },
     ]);
   }
 });
 
-test("a complete external locale works with both adapters and local overrides", async () => {
+it("a complete external locale works with both adapters and local overrides", async () => {
   const hooks = makeHooks(fr, {
     translate: (message, code) => (message.key === "required" ? code + "!" : undefined),
   });
@@ -72,11 +70,13 @@ test("a complete external locale works with both adapters and local overrides", 
     ],
   };
 
-  assert.deepEqual(Issue.makeFormatterStandardSchemaV1(hooks)(failure(form, input)), expected);
-  assert.deepEqual(await toStandardSchemaV1(form, hooks)["~standard"].validate(input), expected);
+  expect(Issue.makeFormatterStandardSchemaV1(hooks)(failure(form, input))).toStrictEqual(expected);
+  expect(await toStandardSchemaV1(form, hooks)["~standard"].validate(input)).toStrictEqual(
+    expected,
+  );
 });
 
-test("overlapping async validations isolate all three locales", async () => {
+it("overlapping async validations isolate all three locales", async () => {
   const schema = Schema.String.pipe(
     Schema.decode({
       decode: Getter.transformEffect((value: string) => Effect.as(Effect.sleep("5 millis"), value)),
@@ -92,13 +92,14 @@ test("overlapping async validations isolate all three locales", async () => {
 
   const results = await Promise.all(pending);
 
-  assert.deepEqual(
-    results.map((result) => result.issues?.[0]?.message),
-    ["La longitud máxima es 8.", "Longueur maximale de 8.", "Maximum length is 8."],
-  );
+  expect(results.map((result) => result.issues?.[0]?.message)).toStrictEqual([
+    "La longitud máxima es 8.",
+    "Longueur maximale de 8.",
+    "Maximum length is 8.",
+  ]);
 });
 
-test("one inventory schema gives reusable descriptors and concurrent localized failures", async () => {
+it("one inventory schema gives reusable descriptors and concurrent localized failures", async () => {
   const schema = Schema.Struct({
     name: Schema.String,
     note: Schema.String.check(Schema.isMaxLength(4)),
@@ -117,7 +118,7 @@ test("one inventory schema gives reusable descriptors and concurrent localized f
 
   const en = makeHooks("en");
 
-  assert.deepEqual(en.describe(issue), descriptors);
+  expect(en.describe(issue)).toStrictEqual(descriptors);
 
   await Promise.all(
     [en, makeHooks("es"), makeHooks(fr)].map(async (hooks) => {
@@ -125,21 +126,21 @@ test("one inventory schema gives reusable descriptors and concurrent localized f
         issues: descriptors.map((d) => ({ path: d.path, message: hooks.render(d) })),
       };
 
-      assert.deepEqual(hooks.format(issue), expected);
-      assert.deepEqual(Issue.makeFormatterStandardSchemaV1(hooks)(issue), expected);
+      expect(hooks.format(issue)).toStrictEqual(expected);
+      expect(Issue.makeFormatterStandardSchemaV1(hooks)(issue)).toStrictEqual(expected);
 
       const adapter = toStandardSchemaV1(schema, hooks)["~standard"];
 
-      assert.deepEqual(await adapter.validate(bad), expected);
+      expect(await adapter.validate(bad)).toStrictEqual(expected);
 
       const good = { name: "A", note: "", items: [{ quantity: 2 }], limit: "3" };
 
-      assert.deepEqual(await adapter.validate(good), { value: { ...good, limit: 3 } });
+      expect(await adapter.validate(good)).toStrictEqual({ value: { ...good, limit: 3 } });
     }),
   );
 });
 
-test("unions give one safe error even for empty candidates and repeated paths", async () => {
+it("unions give one safe error even for empty candidates and repeated paths", async () => {
   const choice = Schema.Union([
     Schema.Struct({ x: Schema.String }),
     Schema.Struct({ x: Schema.Number }),
@@ -156,23 +157,22 @@ test("unions give one safe error even for empty candidates and repeated paths", 
     const issue = failure(schema, bad);
     const expected = { issues: [0, 1].map((i) => ({ path: ["items", i], message })) };
 
-    assert.deepEqual(
-      hooks.describe(issue),
+    expect(hooks.describe(issue)).toStrictEqual(
       [0, 1].map((i) => ({ path: ["items", i], message: { key: "union" } })),
     );
-    assert.deepEqual(hooks.format(issue), expected);
+    expect(hooks.format(issue)).toStrictEqual(expected);
 
     const adapter = toStandardSchemaV1(schema, { ...hooks, parseOptions: options });
 
-    assert.deepEqual(await adapter["~standard"].validate(bad), expected);
-    assert.equal(
+    expect(await adapter["~standard"].validate(bad)).toStrictEqual(expected);
+    assert.strictEqual(
       hooks.format(failure(choice.annotate({ message: "Choose" }), secret)).issues[0]?.message,
       "Choose",
     );
   }
 });
 
-test("regional fallback, labels and custom check IDs are local to the caller", async () => {
+it("regional fallback, labels and custom check IDs are local to the caller", async () => {
   const schema = Schema.Struct({
     sku: Schema.String.check(
       Schema.makeFilter(() => false, {
@@ -189,12 +189,12 @@ test("regional fallback, labels and custom check IDs are local to the caller", a
     checks: { "example/inStock": "stock" },
     label: (path) => (path[0] === "sku" ? "Artículo" : undefined),
     translate: (message, code) => {
-      assert.equal(code, "es-CO");
+      assert.strictEqual(code, "es-CO");
       return message.key === "custom" && message.id === "stock" ? "Sin existencias." : undefined;
     },
   });
 
-  assert.deepEqual(hooks.describe(issue), [
+  expect(hooks.describe(issue)).toStrictEqual([
     { path: ["sku"], message: { key: "custom", id: "stock" } },
     { path: ["count"], message: { key: "number" } },
   ]);
@@ -206,13 +206,15 @@ test("regional fallback, labels and custom check IDs are local to the caller", a
     ],
   };
 
-  assert.deepEqual(hooks.format(issue), expected);
-  assert.deepEqual(await toStandardSchemaV1(schema, hooks)["~standard"].validate(bad), expected);
-  assert.equal(makeHooks("en").describe(issue)[0]?.message.key, "invalid");
-  assert.equal(makeHooks(fr).render(hooks.describe(issue)[0]!), "Valeur incorrecte.");
+  expect(hooks.format(issue)).toStrictEqual(expected);
+  expect(await toStandardSchemaV1(schema, hooks)["~standard"].validate(bad)).toStrictEqual(
+    expected,
+  );
+  assert.strictEqual(makeHooks("en").describe(issue)[0]?.message.key, "invalid");
+  assert.strictEqual(makeHooks(fr).render(hooks.describe(issue)[0]!), "Valeur incorrecte.");
 });
 
-test("codec directions keep paths and omit input, defects and explicit text from descriptors", async () => {
+it("codec directions keep paths and omit input, defects and explicit text from descriptors", async () => {
   const hooks = makeHooks("es");
 
   const codec = Schema.Struct({
@@ -227,7 +229,7 @@ test("codec directions keep paths and omit input, defects and explicit text from
 
   const bad = failure(codec, { when: "private-time", code: "a" });
 
-  assert.deepEqual(hooks.describe(bad), [{ path: ["when"], message: { key: "dateTime" } }]);
+  expect(hooks.describe(bad)).toStrictEqual([{ path: ["when"], message: { key: "dateTime" } }]);
 
   const result = Schema.encodeUnknownResult(
     codec,
@@ -237,11 +239,11 @@ test("codec directions keep paths and omit input, defects and explicit text from
     code: secret,
   });
 
-  assert.equal(result._tag, "Failure");
-  assert.deepEqual(hooks.describe(result.failure.issue), [
+  assert.ok(result._tag === "Failure");
+  expect(hooks.describe(result.failure.issue)).toStrictEqual([
     { path: ["code"], message: { key: "invalid" } },
   ]);
-  assert.equal(hooks.format(result.failure.issue).issues[0]?.message, secret);
+  assert.strictEqual(hooks.format(result.failure.issue).issues[0]?.message, secret);
 
   const faulty = Schema.String.pipe(
     Schema.decode({
@@ -252,12 +254,12 @@ test("codec directions keep paths and omit input, defects and explicit text from
 
   const adapter = toStandardSchemaV1(faulty, hooks)["~standard"];
 
-  assert.deepEqual(await adapter.validate(secret), {
+  expect(await adapter.validate(secret)).toStrictEqual({
     issues: [{ path: [], message: "Valor no válido." }],
   });
 });
 
-test("a discriminated union retains the selected branch and numeric tuple path", async () => {
+it("a discriminated union retains the selected branch and numeric tuple path", async () => {
   const schema = Schema.Union([
     Schema.Struct({
       kind: Schema.Literal("a"),
@@ -270,11 +272,13 @@ test("a discriminated union retains the selected branch and numeric tuple path",
   const input = { kind: "a", pair: ["ok", secret] };
   const expected = { issues: [{ path: ["pair", 1], message: "Enter a number." }] };
 
-  assert.deepEqual(hooks.format(failure(schema, input)), expected);
-  assert.deepEqual(await toStandardSchemaV1(schema, hooks)["~standard"].validate(input), expected);
+  expect(hooks.format(failure(schema, input))).toStrictEqual(expected);
+  expect(await toStandardSchemaV1(schema, hooks)["~standard"].validate(input)).toStrictEqual(
+    expected,
+  );
 });
 
-test("a custom filter keeps its field path when the schema already has a native validator", async () => {
+it("a custom filter keeps its field path when the schema already has a native validator", async () => {
   const schema = Schema.Struct({ x: Schema.String }).check(
     Schema.makeFilter(() => ({ path: ["x"], issue: "inner" }), { message: "outer" }),
   );
@@ -285,12 +289,12 @@ test("a custom filter keeps its field path when the schema already has a native 
   const input = { x: secret };
   const expected = { issues: [{ path: ["x"], message: "outer" }] };
 
-  assert.deepEqual(en.format(failure(schema, input)), expected);
-  assert.deepEqual(await en.standardSchema(schema)["~standard"].validate(input), expected);
-  assert.deepEqual(await toStandardSchemaV1(schema, en)["~standard"].validate(input), expected);
+  expect(en.format(failure(schema, input))).toStrictEqual(expected);
+  expect(await en.standardSchema(schema)["~standard"].validate(input)).toStrictEqual(expected);
+  expect(await toStandardSchemaV1(schema, en)["~standard"].validate(input)).toStrictEqual(expected);
 });
 
-test("additional string checks expose the format key without a pattern or fragment", () => {
+it("additional string checks expose the format key without a pattern or fragment", () => {
   const hooks = makeHooks("es");
 
   for (const check of [
@@ -306,19 +310,19 @@ test("additional string checks expose the format key without a pattern or fragme
     Schema.isStringBigInt(),
     Schema.isStringSymbol(),
   ]) {
-    assert.deepEqual(hooks.describe(failure(Schema.String.check(check), "é " + secret + " ")), [
+    expect(hooks.describe(failure(Schema.String.check(check), "é " + secret + " "))).toStrictEqual([
       { path: [], message: { key: "format" } },
     ]);
   }
 
   for (const check of [Schema.isUncapitalized(), Schema.isLowercased()]) {
-    assert.deepEqual(hooks.describe(failure(Schema.String.check(check), "A" + secret)), [
+    expect(hooks.describe(failure(Schema.String.check(check), "A" + secret))).toStrictEqual([
       { path: [], message: { key: "format" } },
     ]);
   }
 });
 
-test("unsafe metadata and unknown representation names cannot become message parameters", () => {
+it("unsafe metadata and unknown representation names cannot become message parameters", () => {
   const hooks = makeHooks("en", { checks: { known: "public" } });
 
   const representations: Schema.Annotations.Filter["representation"][] = [
@@ -334,13 +338,13 @@ test("unsafe metadata and unknown representation names cannot become message par
   for (const representation of representations) {
     const schema = Schema.String.check(Schema.makeFilter(() => false, { representation }));
 
-    assert.deepEqual(hooks.describe(failure(schema, secret)), [
+    expect(hooks.describe(failure(schema, secret))).toStrictEqual([
       { path: [], message: { key: "invalid" } },
     ]);
   }
 });
 
-test("record keys, excess fields, collection sizes and property names use structured paths", () => {
+it("record keys, excess fields, collection sizes and property names use structured paths", () => {
   const hooks = makeHooks("en");
   const record = Schema.Record(Schema.String, Schema.Number);
 
@@ -383,11 +387,11 @@ test("record keys, excess fields, collection sizes and property names use struct
   ] as const;
 
   for (const [schema, input, path, message] of cases) {
-    assert.deepEqual(hooks.describe(failure(schema, input)), [{ path, message }]);
+    expect(hooks.describe(failure(schema, input))).toStrictEqual([{ path, message }]);
   }
 });
 
-test("a path policy can redact dynamic record keys before labeling or export", async () => {
+it("a path policy can redact dynamic record keys before labeling or export", async () => {
   const schema = Schema.Struct({ scores: Schema.Record(Schema.String, Schema.Number) });
   const bad = { scores: { [secret]: secret } };
 
@@ -396,15 +400,15 @@ test("a path policy can redact dynamic record keys before labeling or export", a
     label: (path) => path.join("."),
   });
 
-  assert.deepEqual(hooks.describe(failure(schema, bad)), [
+  expect(hooks.describe(failure(schema, bad))).toStrictEqual([
     { path: ["scores", "*"], message: { key: "number" } },
   ]);
-  assert.deepEqual(await toStandardSchemaV1(schema, hooks)["~standard"].validate(bad), {
+  expect(await toStandardSchemaV1(schema, hooks)["~standard"].validate(bad)).toStrictEqual({
     issues: [{ path: ["scores", "*"], message: "scores.* — Enter a number." }],
   });
 });
 
-test("synchronous validation stays synchronous and executes the transform only once", () => {
+it("synchronous validation stays synchronous and executes the transform only once", () => {
   let calls = 0;
 
   const schema = Schema.String.pipe(
@@ -419,6 +423,6 @@ test("synchronous validation stays synchronous and executes the transform only o
 
   const result = toStandardSchemaV1(schema, makeHooks("es"))["~standard"].validate("  x  ");
 
-  assert.deepEqual(result, { value: "x" });
-  assert.equal(calls, 1);
+  expect(result).toStrictEqual({ value: "x" });
+  assert.strictEqual(calls, 1);
 });

@@ -32,8 +32,8 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "npm run build && oxlint --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
-    "test-bun": "bun test --no-install ./test",
-    "test": "npm run build && node --test --experimental-test-coverage --test-coverage-include=dist/*.js test/*.test.ts",
+    "test-bun": "bun --no-install run --bun vitest run test",
+    "test": "npm run build && vitest run test --coverage --coverage.include=dist/*.js",
     "example": "npm run build && node examples/run.ts",
     "check": "npm run lint && npm run format:check && npm run typecheck",
     "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
@@ -55,10 +55,12 @@
     "react": { "optional": true }
   },
   "devDependencies": {
+    "@effect/vitest": "4.2.3",
     "@types/jsdom": "30.0.0",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "convex": "1.52.0",
     "convex-helpers": "0.1.140",
     "convex-test": "0.0.76",
@@ -72,6 +74,7 @@
     "rolldown": "1.6.0",
     "tsdown": "0.23.13",
     "typescript": "7.1.2",
+    "vitest": "5.1.2",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

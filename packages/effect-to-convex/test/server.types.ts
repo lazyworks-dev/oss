@@ -8,6 +8,7 @@ import {
   type FunctionReturnType,
 } from "convex/server";
 import type { GenericId } from "convex/values";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
 const Event = S.Struct({ startsAt: S.DateFromMillis, label: S.optionalKey(S.String) });
@@ -29,6 +30,37 @@ export const create = mutation({
 
     return ctx.db.insert("events", event);
   },
+});
+
+const programs = withSchemas(app, { runEffect: Effect.runPromise });
+
+programs.internalMutation({
+  args: Event,
+  returns: EventId,
+  handler: (ctx, event) => Effect.promise(() => ctx.db.insert("events", event)),
+});
+
+programs.query({
+  args: Event,
+  returns: S.DateFromMillis,
+  // @ts-expect-error the success value must be milliseconds
+  handler: () => Effect.succeed(new Date()),
+});
+
+declare const needsService: Effect.Effect<number, never, { readonly service: string }>;
+
+programs.query({
+  args: Event,
+  returns: S.Int,
+  // @ts-expect-error supply all services before returning the program
+  handler: () => needsService,
+});
+
+query({
+  args: Event,
+  returns: S.Int,
+  // @ts-expect-error Effect handlers require an explicit runner
+  handler: () => Effect.succeed(1),
 });
 
 const read = query({
