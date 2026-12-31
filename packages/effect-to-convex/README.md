@@ -50,6 +50,12 @@ Convex checks the native shape. The wrapper runs the full argument and result de
 - Use synchronous, service-free codecs. Put authorization in your handler. For decoded defaults, normalization or custom errors, [decode explicitly](#decode-explicitly).
 - Keep the original codec. `S.toEncoded(Event)` drops the date ordering rule.
 
+### Return an Effect
+
+Pass `{ runEffect: Effect.runPromise }` as the second argument to `withSchemas` to accept Effect handlers alongside values and promises. For example, import `* as Effect` from `"effect/Effect"` and change the duration handler to `(_ctx, { startsAt, endsAt }) => Effect.succeed(endsAt - startsAt)`.
+
+Supply required services before returning the Effect. Your runner can map failures to public errors before rejecting. A rejected runner or an invalid success value aborts the mutation. Returning a valid domain outcome such as a declined request as a success commits any writes.
+
 ## React hooks
 
 React 18 or 19 is optional. Import hooks from `/react` in client code only. Use `EventForm` for a form that holds dates.
