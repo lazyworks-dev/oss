@@ -29,6 +29,6 @@ Indentation shows nesting. A blank line marks a change of purpose.
 
 Start with a failing behavior test. Follow [workspace setup](README.md#getting-started).
 
-Run `npm run test:packed` for API, README or transport changes. It installs both tarballs, runs the README examples and checks a Convex rejection through TanStack Form. It then runs both test suites and type checks in isolation.
+Run `npm run test:packed` for API, README or transport changes. It installs both tarballs, runs the TypeScript README examples, typechecks the React snippets and checks a Convex rejection through TanStack Form. It then runs both test suites and type checks in isolation.
 
 For releases, follow [the checklist](RELEASING.md).

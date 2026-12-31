@@ -1,3 +1,4 @@
+// Compile-only checks for the public contract.
 import {
   makeHooks,
   toStandardSchemaV1,
@@ -5,11 +6,9 @@ import {
   type LocaleDefinition,
   type Message,
 } from "@lazyworks-dev/effect-schema-i18n";
-// Compile-only checks for the public contract.
+import { fr } from "@lazyworks-dev/effect-schema-i18n/locales/fr";
 import * as Schema from "effect/Schema";
 import type { StandardSchemaV1 } from "effect/StandardSchema";
-
-import { fr } from "./fixtures/fr.ts";
 
 const overrides: Partial<Catalog> = { required: () => "Required" };
 makeHooks("es", { catalog: overrides });

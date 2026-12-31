@@ -3,6 +3,7 @@ import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 
 import {
+  addDependencies,
   effectVersions,
   install,
   matrix,
@@ -11,7 +12,7 @@ import {
   verifyPeer,
 } from "../../../libs/tooling/consumers.mts";
 import { node, run } from "../../../libs/tooling/runtime.mts";
-import { measure } from "./measure.mts";
+import { measure, measureCatalogs } from "./measure.mts";
 
 const probe = process.argv.includes("--probe");
 
@@ -33,6 +34,35 @@ const prepareTests = Effect.fn("i18n.prepareTests")(function* (dir: string) {
   return suites;
 });
 
+// Test the adapter independently of TanStack and the workspace's React 19 install.
+const react18 = Effect.fn("i18n.react18")(function* (dir: string, tsc: string, tsx: string) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+
+  yield* addDependencies(
+    dir,
+    [
+      "react@18.3.1",
+      "react-dom@18.3.1",
+      "@types/react@18.3.33",
+      "@types/react-dom@18.3.7",
+      "tsx@" + tsx,
+    ],
+    probe,
+  );
+
+  const suite = "test/react-ssr.test.tsx";
+
+  for (const file of ["tsconfig.json", "test/react.types.tsx", suite]) {
+    yield* fs.copyFile(file, path.join(dir, file));
+  }
+
+  yield* node(dir, tsc, "--noEmit");
+  const result = yield* node(dir, "--import", "tsx", "--test", suite);
+
+  console.log("React 18", result.match(/pass \d+/)?.[0]);
+});
+
 const main = Effect.gen(function* () {
   const fs = yield* FileSystem;
   const path = yield* Path;
@@ -45,10 +75,7 @@ const main = Effect.gen(function* () {
   const versions = process.argv.includes("--all") ? published : [...new Set(quick)];
   const tsc = path.resolve("node_modules/typescript/bin/tsc");
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "schema-i18n-" });
-  const { tarball, files } = yield* pack(".", root);
-
-  if (files.filter((file) => file.endsWith(".js")).length !== 1)
-    throw new Error("Expected one self-contained library module");
+  const { tarball } = yield* pack(".", root);
 
   const check = Effect.fn("i18n.check")(function* (version: string) {
     const dir = path.join(root, version);
@@ -64,11 +91,23 @@ const main = Effect.gen(function* () {
       probe,
     );
 
+    if (yield* fs.exists(path.join(dir, "node_modules/react/package.json"))) {
+      throw new Error("Installing the core library pulled in React");
+    }
+
     const consumer = yield* verifyPeer(dir, pkg.name, "effect", version);
     const suites = yield* prepareTests(dir);
 
     if (version === "4.2.1" || version === latest) {
       yield* Effect.promise(() => measure(consumer.resolve(pkg.name), version));
+    }
+
+    if (version === latest) {
+      const catalogs = Object.keys(pkg.exports)
+        .filter((name) => name.startsWith("./locales/"))
+        .map((name) => consumer.resolve(pkg.name + name.slice(1)));
+
+      yield* Effect.promise(() => measureCatalogs(consumer.resolve(pkg.name), catalogs));
     }
 
     yield* node(
@@ -91,6 +130,8 @@ const main = Effect.gen(function* () {
     const result = yield* node(dir, "--test", ...suites);
 
     console.log(version, result.match(/pass \d+/)?.[0]);
+
+    if (version === "4.0.0") yield* react18(dir, tsc, pkg.versionOf("tsx"));
   });
 
   console.log(probe ? "Peer-free probe" : "Strict peers", versions);

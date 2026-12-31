@@ -1,12 +1,17 @@
-import {
-  decodeDescriptors,
-  makeHooks,
-  type Descriptor,
-  type Locale,
-} from "@lazyworks-dev/effect-schema-i18n";
+import { decodeDescriptors, type Descriptor } from "@lazyworks-dev/effect-schema-i18n";
+import { ar } from "@lazyworks-dev/effect-schema-i18n/locales/ar";
+import { ptBR } from "@lazyworks-dev/effect-schema-i18n/locales/pt-BR";
+import { useLocalizedSchema } from "@lazyworks-dev/effect-schema-i18n/react";
 import { useForm } from "@tanstack/react-form";
 import * as S from "effect/Schema";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
+
+const languages = {
+  en: { catalog: "en", code: "Code", save: "Save" },
+  es: { catalog: "es", code: "Código", save: "Guardar" },
+  "pt-BR": { catalog: ptBR, code: "Código", save: "Salvar" },
+  ar: { catalog: ar, code: "الرمز", save: "حفظ" },
+} as const;
 
 const order = S.Struct({ items: S.Array(S.Struct({ code: S.String.check(S.isMaxLength(4)) })) });
 const unavailable: readonly Descriptor[] = [{ path: [], message: { key: "invalid" } }];
@@ -17,13 +22,13 @@ export function OrderForm({
   checkOrder,
   save,
 }: {
-  locale: Locale;
+  locale: keyof typeof languages;
   checkOrder: (order: typeof defaultValues) => Promise<unknown>;
   save: (value: typeof order.Type) => void;
 }) {
-  const hooks = useMemo(() => makeHooks(locale), [locale]);
-  const validator = useMemo(() => hooks.standardSchema(order), [hooks]);
-  const activeHooks = useRef(hooks);
+  const language = languages[locale];
+  const validator = useLocalizedSchema(order, language.catalog);
+  const activeValidator = useRef(validator);
   const server = useRef<readonly Descriptor[]>([]);
 
   const form = useForm({
@@ -45,24 +50,26 @@ export function OrderForm({
 
         server.current = errors;
 
-        return activeHooks.current.toFormErrors(errors);
+        return activeValidator.current.toFormErrors(errors);
       },
     },
     onSubmit: ({ value }) => save(S.decodeUnknownSync(order)(value)),
   });
 
   useEffect(() => {
-    activeHooks.current = hooks;
+    activeValidator.current = validator;
 
     if (server.current.length) {
-      form.setErrorMap({ onSubmit: hooks.toFormErrors(server.current) });
+      form.setErrorMap({ onSubmit: validator.toFormErrors(server.current) });
     } else if (form.state.isTouched) {
       void form.validate("change");
     }
-  }, [hooks, form]);
+  }, [validator, form]);
 
   return (
     <form
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -79,9 +86,10 @@ export function OrderForm({
 
                 return (
                   <>
-                    <label htmlFor="code">{locale === "es" ? "Código" : "Code"}</label>
+                    <label htmlFor="code">{language.code}</label>
                     <input
                       id="code"
+                      dir="auto"
                       value={field.state.value}
                       aria-invalid={messages.length > 0}
                       aria-describedby="errors"
@@ -102,7 +110,7 @@ export function OrderForm({
                 <div role="alert">{Array.isArray(errors) ? errors.join(" ") : null}</div>
               )}
             </form.Subscribe>
-            <button type="submit">{locale === "es" ? "Guardar" : "Save"}</button>
+            <button type="submit">{language.save}</button>
           </fieldset>
         )}
       </form.Subscribe>

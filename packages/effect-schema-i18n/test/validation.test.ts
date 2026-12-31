@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { makeHooks, toStandardSchemaV1, type Locale } from "@lazyworks-dev/effect-schema-i18n";
+import { fr } from "@lazyworks-dev/effect-schema-i18n/locales/fr";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Getter from "effect/SchemaGetter";
 import * as Issue from "effect/SchemaIssue";
 
-import { fr } from "./fixtures/fr.ts";
 import { failure, form, input, options, secret } from "./fixtures/validation.ts";
 
 test("concurrent adapters for one schema stay independent", async () => {

@@ -62,6 +62,20 @@ const checkExports = Effect.fn("docs.exports")(function* (root: string, markdown
   }
 });
 
+// These examples need optional React peers. The full consumer typechecks them with its JSX settings.
+const stageReact = Effect.fn("docs.react")(function* (dir: string, name: string, markdown: string) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+  const examples = path.join(dir, name, "examples");
+
+  for (const match of markdown.matchAll(/^```tsx\n([\s\S]*?)^```$/gm)) {
+    if (!match[1]) throw new Error("Empty React example in " + name);
+
+    yield* fs.makeDirectory(examples, { recursive: true });
+    yield* fs.writeFileString(path.join(examples, "readme-" + match.index + ".tsx"), match[1]);
+  }
+});
+
 // Extract from the installed tarball so missing README files and stale examples fail CI.
 export const examples = Effect.fn("docs.examples")(function* (dir: string, name: string) {
   const fs = yield* FileSystem;
@@ -72,6 +86,7 @@ export const examples = Effect.fn("docs.examples")(function* (dir: string, name:
 
   yield* checkLinks(markdown, name);
   yield* checkExports(root, markdown);
+  yield* stageReact(dir, name, markdown);
 
   const examples: string[] = [];
 

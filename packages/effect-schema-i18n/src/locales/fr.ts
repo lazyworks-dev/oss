@@ -1,7 +1,6 @@
-import type { LocaleDefinition } from "@lazyworks-dev/effect-schema-i18n";
+import { interval, type LocaleDefinition } from "../messages.ts";
 
-// A complete application locale. No global registration or bundled defaults.
-export const fr = {
+export const fr: LocaleDefinition<"fr"> = {
   code: "fr",
   catalog: {
     required: () => "Champ obligatoire.",
@@ -55,14 +54,12 @@ export const fr = {
     bigintMaximum: ({ limit }) => `Maximum de ${limit}.`,
     bigintGreaterThan: ({ limit }) => `Doit dépasser ${limit}.`,
     bigintLessThan: ({ limit }) => `Doit être inférieur à ${limit}.`,
-    bigintRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) =>
-      `Intervalle attendu ${exclusiveMinimum ? "(" : "["}${minimum}, ${maximum}${exclusiveMaximum ? ")" : "]"}.`,
+    bigintRange: (bounds) => `Intervalle attendu ${interval(bounds)}.`,
 
     after: ({ limit }) => `Date postérieure à ${limit}.`,
     before: ({ limit }) => `Date antérieure à ${limit}.`,
     onOrAfter: ({ limit }) => `Date égale ou postérieure à ${limit}.`,
     onOrBefore: ({ limit }) => `Date égale ou antérieure à ${limit}.`,
-    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) =>
-      `Date dans ${exclusiveMinimum ? "(" : "["}${minimum}, ${maximum}${exclusiveMaximum ? ")" : "]"}.`,
+    dateRange: (bounds) => `Date dans ${interval(bounds)}.`,
   },
-} satisfies LocaleDefinition<"fr">;
+};

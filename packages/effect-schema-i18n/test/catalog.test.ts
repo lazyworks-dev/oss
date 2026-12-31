@@ -8,11 +8,11 @@ import {
   type Locale,
   type Options,
 } from "@lazyworks-dev/effect-schema-i18n";
+import { fr } from "@lazyworks-dev/effect-schema-i18n/locales/fr";
 import { keys } from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Issue from "effect/SchemaIssue";
 
-import { fr } from "./fixtures/fr.ts";
 import { cases } from "./fixtures/messages.ts";
 import { failure, form, input, options, secret } from "./fixtures/validation.ts";
 

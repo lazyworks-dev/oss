@@ -11,6 +11,7 @@ import { npm } from "./runtime.mts";
 const Package = S.Struct({
   name: S.String,
   version: S.String,
+  exports: S.Record(S.String, S.Record(S.String, S.String)),
   devDependencies: S.Record(S.String, S.String),
 });
 
@@ -45,6 +46,10 @@ export const pack = Effect.fn("consumer.pack")(function* (cwd: string, destinati
   const json = yield* npm(cwd, "pack", "--json", "--pack-destination", destination);
   const [result] = parsePack(json);
   const files = result.files.map(({ path }) => path);
+  const pkg = yield* readPackage(cwd);
+  const entries = Object.values(pkg.exports)
+    .flatMap((entry) => Object.values(entry))
+    .map((file) => file.replace(/^\.\//, ""));
 
   for (const required of [
     "LICENSE",
@@ -53,11 +58,13 @@ export const pack = Effect.fn("consumer.pack")(function* (cwd: string, destinati
     "README.md",
     "dist/index.js",
     "dist/index.d.ts",
+    ...entries,
   ]) {
     if (!files.includes(required)) throw new Error("Missing from tarball: " + required);
   }
 
   for (const file of files) {
+    if (file.startsWith("dist/locales/") && entries.includes(file)) continue;
     if (!/^(LICENSE|NOTICE|package\.json|README\.md|dist\/[a-z]+(\.d\.ts|\.js))$/.test(file))
       throw new Error("Unexpected file in tarball: " + file);
   }

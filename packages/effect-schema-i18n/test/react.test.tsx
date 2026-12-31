@@ -1,130 +1,109 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { JSDOM } from "jsdom";
-import { act } from "react";
+import { withOrderForm } from "./fixtures/order-form.tsx";
 
-test("React Form renders nested validation, switches locales and applies server errors", async () => {
-  const dom = new JSDOM("<main></main>", { url: "https://example.test" });
-  const { window } = dom;
-  Object.assign(globalThis, {
-    window,
-    document: window.document,
-    HTMLElement: window.HTMLElement,
-    IS_REACT_ACT_ENVIRONMENT: true,
-  });
+test("switching catalogs keeps the current input and updates only a touched form", () =>
+  withOrderForm(async (page) => {
+    await page.render("en");
+    await page.render("ar");
 
-  const { createRoot } = await import("react-dom/client");
-  const { OrderForm } = await import("../examples/react.tsx");
-  const root = createRoot(window.document.querySelector("main")!);
+    assert.equal(page.error(), "");
+    assert.equal(page.calls.requests, 0);
+    assert.equal(page.document.querySelector("form")!.dir, "rtl");
 
-  let saves = 0,
-    requests = 0;
+    await page.render("en");
+    await page.edit("secret-input");
 
-  const render = async (locale: "en" | "es") =>
-    act(async () => {
-      root.render(
-        <OrderForm
-          locale={locale}
-          save={() => {
-            saves++;
-          }}
-          checkOrder={async (value) => {
-            requests++;
-            if (value.items[0]?.code === "FAIL") throw Error("private server details");
-            if (value.items[0]?.code === "BAD") return { error: "private server details" };
+    assert.equal(page.error(), "Maximum length is 4.");
 
-            return value.items[0]?.code === "TAKE"
-              ? [{ path: ["items", 0, "code"], message: { key: "forbidden" } }]
-              : [];
-          }}
-        />,
-      );
-    });
+    await page.render("es");
 
-  const edit = async (text: string) =>
-    act(async () => {
-      const input = window.document.querySelector("input")!;
-      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!.call(
-        input,
-        text,
-      );
-      input.dispatchEvent(new window.Event("input", { bubbles: true }));
-    });
+    assert.equal(page.error(), "La longitud máxima es 4.");
 
-  const submit = async () => {
-    await act(async () => {
-      window.document
-        .querySelector("form")!
-        .dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
-    });
+    await page.render("pt-BR");
 
-    const deadline = Date.now() + 3000;
+    assert.equal(page.error(), "O comprimento máximo é 4.");
+    assert.equal(page.value(), "secret-input");
 
-    while (window.document.querySelector("fieldset")!.disabled) {
-      assert.ok(Date.now() < deadline, "Submission did not settle");
+    await page.submit();
 
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-      });
+    assert.equal(page.calls.requests, 0);
+  }));
+
+test("changing language renders saved server errors without another request", () =>
+  withOrderForm(async (page) => {
+    await page.render("es");
+    await page.edit("TAKE");
+    await page.submit();
+
+    assert.deepEqual(page.calls, { requests: 1, saves: 0 });
+    assert.equal(page.error(), "Operación no permitida.");
+
+    await page.render("ar");
+
+    assert.equal(page.error(), "العملية غير مسموح بها.");
+    assert.equal(page.document.querySelector("form")!.lang, "ar");
+    assert.equal(page.document.querySelector("button")!.textContent, "حفظ");
+
+    await page.render("en");
+
+    assert.equal(page.document.querySelector("form")!.dir, "ltr");
+    assert.equal(page.error(), "Operation not allowed.");
+    assert.equal(page.calls.requests, 1);
+
+    await page.edit("OK");
+    await page.render("pt-BR");
+
+    assert.equal(page.error(), "");
+    assert.equal(page.calls.requests, 1);
+  }));
+
+test("a pending server response uses the new language and leaves the submitted value intact", () =>
+  withOrderForm(async (page) => {
+    await page.render("en");
+    await page.edit("WAIT");
+    await page.startSubmit();
+
+    assert.ok(page.busy());
+
+    await page.render("es");
+    await page.respond([{ path: ["items", 0, "code"], message: { key: "required" } }]);
+
+    assert.deepEqual(page.calls, { requests: 1, saves: 0 });
+    assert.equal(page.error(), "Campo obligatorio.");
+    assert.equal(page.value(), "WAIT");
+
+    await page.render("en");
+
+    assert.equal(page.error(), "Required field.");
+    assert.equal(page.calls.requests, 1);
+  }));
+
+test("private server failures stay hidden and a corrected submission saves once", () =>
+  withOrderForm(async (page) => {
+    const text = () => page.document.body.textContent!;
+
+    await page.render("en");
+
+    for (const code of ["FAIL", "BAD"]) {
+      await page.edit(code);
+      await page.submit();
+
+      assert.equal(page.calls.saves, 0);
+      assert.ok(text().includes("Invalid value."));
+      assert.ok(!text().includes("private server details"));
     }
-  };
 
-  const error = () => window.document.querySelector("#errors")?.textContent;
+    await page.render("es");
 
-  try {
-    await render("en");
-    await edit("secret-input");
+    assert.ok(text().includes("Valor no válido."));
 
-    assert.equal(error(), "Maximum length is 4.");
+    await page.edit("OK");
+    await page.submit();
 
-    await render("es");
-
-    assert.equal(error(), "La longitud máxima es 4.");
-
-    await submit();
-
-    assert.equal(requests, 0);
-
-    await edit("TAKE");
-    await submit();
-
-    assert.equal(requests, 1);
-    assert.equal(saves, 0);
-    assert.equal(error(), "Operación no permitida.");
-
-    await render("en");
-
-    assert.equal(error(), "Operation not allowed.");
-    assert.equal(requests, 1);
-
-    await edit("FAIL");
-    await submit();
-
-    assert.equal(saves, 0);
-    assert.ok(window.document.body.textContent?.includes("Invalid value."));
-    assert.ok(!window.document.body.textContent?.includes("private server details"));
-
-    await edit("BAD");
-    await submit();
-
-    assert.equal(saves, 0);
-    assert.ok(window.document.body.textContent?.includes("Invalid value."));
-    assert.ok(!window.document.body.textContent?.includes("private server details"));
-
-    await render("es");
-
-    assert.ok(window.document.body.textContent?.includes("Valor no válido."));
-
-    await edit("OK");
-    await submit();
-
-    assert.equal(saves, 1);
-    assert.ok(!window.document.body.textContent?.includes("Invalid value."));
-    assert.ok(!window.document.body.textContent?.includes("Valor no válido."));
-    assert.equal(error(), "");
-  } finally {
-    await act(async () => root.unmount());
-    window.close();
-  }
-});
+    assert.deepEqual(page.calls, { requests: 3, saves: 1 });
+    assert.ok(!text().includes("Invalid value."));
+    assert.ok(!text().includes("Valor no válido."));
+    assert.equal(page.error(), "");
+  }));

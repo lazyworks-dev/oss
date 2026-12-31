@@ -1,6 +1,6 @@
 {
   "name": "@lazyworks-dev/effect-schema-i18n",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "type": "module",
   "files": [
     "dist",
@@ -11,6 +11,34 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./locales/ar": {
+      "types": "./dist/locales/ar.d.ts",
+      "default": "./dist/locales/ar.js"
+    },
+    "./locales/de": {
+      "types": "./dist/locales/de.d.ts",
+      "default": "./dist/locales/de.js"
+    },
+    "./locales/fr": {
+      "types": "./dist/locales/fr.d.ts",
+      "default": "./dist/locales/fr.js"
+    },
+    "./locales/ja": {
+      "types": "./dist/locales/ja.d.ts",
+      "default": "./dist/locales/ja.js"
+    },
+    "./locales/pt-BR": {
+      "types": "./dist/locales/pt-BR.d.ts",
+      "default": "./dist/locales/pt-BR.js"
+    },
+    "./locales/zh-Hans": {
+      "types": "./dist/locales/zh-Hans.d.ts",
+      "default": "./dist/locales/zh-Hans.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
     }
   },
   "scripts": {
@@ -18,7 +46,7 @@
     "format:check": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts",
     "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
     "test-bun": "bun test --no-install ./test",
-    "test": "npm run build && node --test test/*.test.ts && node --import tsx --test test/react.test.tsx",
+    "test": "npm run build && node --test test/*.test.ts && node --import tsx --test test/*.test.tsx",
     "typecheck": "npm run build && tsc --noEmit",
     "build": "tsdown",
     "example:tanstack": "npm run build && node examples/tanstack.ts",
@@ -30,7 +58,11 @@
     "prepack": "npm run build -- --logLevel warn"
   },
   "peerDependencies": {
-    "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3"
+    "effect": ">=4.0.0 <=4.0.7 || >=4.1.0 <=4.1.7 || >=4.2.0 <=4.2.3",
+    "react": ">=17 <20"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true }
   },
   "devDependencies": {
     "@tanstack/form-core": "1.33.6",

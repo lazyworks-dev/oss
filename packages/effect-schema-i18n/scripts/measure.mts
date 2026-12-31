@@ -4,24 +4,52 @@ import { build, VERSION } from "rolldown";
 
 import { gzipSize } from "../../../libs/tooling/size.mts";
 
-// Resolve the entry inside a packed consumer so the inlined build measures
-// that consumer's Effect version, even when it differs from the development pin.
+async function bundle(entry: string, includePeer = false) {
+  const { output } = await build({
+    input: entry,
+    platform: "browser",
+    external: includePeer ? [] : /^effect(?:\/|$)/,
+    transform: { target: "es2022" },
+    output: { format: "esm", minify: true },
+    write: false,
+  });
+
+  assert.equal(output.length, 1);
+
+  const chunk = output[0];
+
+  assert.equal(chunk.type, "chunk");
+  return chunk;
+}
+
+function normalize(path: string) {
+  return path.replaceAll("\\", "/");
+}
+
+// Compare only public entry points. Shared formatting utilities are allowed.
+export async function measureCatalogs(core: string, catalogs: readonly string[]) {
+  const entries = new Set(catalogs.map(normalize));
+  const includesCatalog = (file: string) => entries.has(normalize(file));
+  const root = await bundle(core);
+
+  assert.deepEqual(root.moduleIds.filter(includesCatalog), []);
+
+  for (const entry of catalogs) {
+    const chunk = await bundle(entry);
+
+    assert.deepEqual(chunk.moduleIds.filter(includesCatalog).map(normalize), [normalize(entry)]);
+    assert.deepEqual(chunk.imports, []);
+    assert.equal(chunk.exports.length, 1);
+
+    console.log(chunk.exports[0], await gzipSize(chunk.code), "gzip");
+  }
+}
+
+// Bundle the consumer's Effect version, even when it differs from the development pin.
 export async function measure(entry: string, version: string) {
   for (const includePeer of [false, true]) {
-    const { output } = await build({
-      input: entry,
-      platform: "browser",
-      external: includePeer ? [] : /^effect(?:\/|$)/,
-      transform: { target: "es2022" },
-      output: { format: "esm", minify: true },
-      write: false,
-    });
+    const chunk = await bundle(entry, includePeer);
 
-    assert.equal(output.length, 1);
-
-    const chunk = output[0];
-
-    assert.equal(chunk.type, "chunk");
     assert.equal(chunk.imports.length === 0, includePeer);
     assert.ok(chunk.imports.every((id) => id.startsWith("effect/")));
     assert.deepEqual([...chunk.exports].sort(), [
