@@ -90,7 +90,6 @@ import { ptBR } from "@lazyworks-dev/effect-schema-i18n/locales/pt-BR";
 import { useLocalizedSchema } from "@lazyworks-dev/effect-schema-i18n/react";
 import { useForm } from "@tanstack/react-form";
 import * as S from "effect/Schema";
-import { useEffect } from "react";
 
 const Order = S.Struct({ code: S.String.check(S.isMaxLength(4)) });
 
@@ -100,10 +99,6 @@ export function OrderForm({ locale }: { locale: Locale | typeof ptBR }) {
     defaultValues: { code: "" },
     validators: { onChange: validator },
   });
-
-  useEffect(() => {
-    if (form.state.isTouched) void form.validate("change");
-  }, [form, validator]);
 
   return (
     <form.Field name="code">
@@ -122,46 +117,9 @@ export function OrderForm({ locale }: { locale: Locale | typeof ptBR }) {
 }
 ```
 
-Changing `locale` updates future validations. The effect refreshes messages TanStack already stored. For server errors, keep the descriptors and call `validator.toFormErrors(errors)` when the language changes. The [full form](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/react.tsx) maps language codes to catalogs and switches text direction for Arabic.
+The next validation uses the selected locale. The [full form](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/react.tsx) maps language codes to catalogs and switches text direction for Arabic.
 
 `useLocalizedSchema(schema, locale, options?)` returns a typed Standard Schema validator. Keep schema, catalog and options references stable across renders.
-
-### Translate client errors without revalidating
-
-For async checks, call `validateDescriptors` once per submission and keep the returned list in form state. An empty list means success. Render it with the current locale. Pass a third argument from `makeHooks` to customize check IDs or map paths, and a fourth for parse options. Explicit message text is discarded. The underlying constraint or a generic error supplies the translation.
-
-```tsx
-import {
-  makeHooks,
-  validateDescriptors,
-  type Descriptor,
-  type Locale,
-} from "@lazyworks-dev/effect-schema-i18n";
-import * as S from "effect/Schema";
-import { useState } from "react";
-
-const Order = S.Struct({ code: S.String.check(S.isMaxLength(4)) });
-
-export function OrderCheck({ locale }: { locale: Locale }) {
-  const [errors, setErrors] = useState<Descriptor[]>([]);
-  const messages = makeHooks(locale).toFormErrors(errors);
-
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const code = new FormData(event.currentTarget).get("code");
-
-        void validateDescriptors(Order, { code }).then(setErrors);
-      }}
-    >
-      <input name="code" aria-label="Code" />
-      <button>Check</button>
-      <span role="alert">{messages?.fields.code?.[0] ?? messages?.form?.[0]}</span>
-    </form>
-  );
-}
-```
 
 ### Server validation
 
@@ -189,6 +147,29 @@ console.log(es.toFormErrors(parsed.value)?.fields.code); // ["La longitud máxim
 - `decodeDescriptors` rejects the whole payload on malformed data or extra fields. `Some([])` means success. Treat `None` as a failed request.
 - `toFormErrors` returns `undefined` for success. It groups messages by paths like `items[0].code`. Root and ambiguous paths stay in `form`.
 - Use `S.Array(DescriptorSchema)` for a typed API response. See the [Convex example](https://github.com/lazyworks-dev/oss/blob/main/libs/tooling/packed-consumer/checkout.ts).
+
+## Test translations
+
+Validate one fixture and reuse its descriptors to check each catalog.
+
+```ts
+import assert from "node:assert/strict";
+
+import { makeHooks } from "@lazyworks-dev/effect-schema-i18n";
+import * as S from "effect/Schema";
+
+const Order = S.Struct({ code: S.String.check(S.isMaxLength(4)) });
+const result = S.decodeUnknownResult(Order)({ code: "ABCDE" });
+
+assert.equal(result._tag, "Failure");
+
+const en = makeHooks("en");
+const es = makeHooks("es");
+const errors = en.describe(result.failure.issue);
+
+assert.deepEqual(errors.map(en.render), ["Maximum length is 4."]);
+assert.deepEqual(errors.map(es.render), ["La longitud máxima es 4."]);
+```
 
 ## Customize the presentation
 

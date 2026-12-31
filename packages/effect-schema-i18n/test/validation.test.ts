@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  makeHooks,
-  toStandardSchemaV1,
-  validateDescriptors,
-  type Locale,
-} from "@lazyworks-dev/effect-schema-i18n";
+import { makeHooks, toStandardSchemaV1, type Locale } from "@lazyworks-dev/effect-schema-i18n";
 import { fr } from "@lazyworks-dev/effect-schema-i18n/locales/fr";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -14,50 +9,6 @@ import * as Getter from "effect/SchemaGetter";
 import * as Issue from "effect/SchemaIssue";
 
 import { failure, form, input, options, secret } from "./fixtures/validation.ts";
-
-test("stored client failures retranslate without replaying async checks", async () => {
-  let calls = 0;
-
-  const code = Schema.String.pipe(
-    Schema.decode({
-      decode: Getter.transformEffect((value: string) => {
-        calls++;
-
-        return Effect.as(Effect.sleep("5 millis"), value);
-      }),
-      encode: Getter.passthrough(),
-    }),
-  ).check(Schema.isMaxLength(4, { message: secret }));
-
-  const order = Schema.Struct({ rows: Schema.Array(Schema.Struct({ code, name: Schema.String })) });
-  const [errors, root] = await Promise.all([
-    validateDescriptors(order, { rows: [{ code: "PRIVATE" }] }),
-    validateDescriptors(order, null),
-  ]);
-
-  assert.deepEqual(
-    errors.map((error) => error.path),
-    [
-      ["rows", 0, "code"],
-      ["rows", 0, "name"],
-    ],
-  );
-  assert.ok(!JSON.stringify(errors).includes(secret));
-  assert.ok(!JSON.stringify(errors).includes("PRIVATE"));
-  assert.deepEqual(makeHooks("en").toFormErrors(errors)?.fields["rows[0].code"], [
-    "Maximum length is 4.",
-  ]);
-
-  const es = makeHooks("es", { catalog: { required: () => "Falta" } });
-
-  assert.deepEqual(es.toFormErrors(errors)?.fields, {
-    "rows[0].code": ["La longitud máxima es 4."],
-    "rows[0].name": ["Falta"],
-  });
-  assert.equal(es.toFormErrors(root)?.form?.length, 1);
-  assert.equal(calls, 1);
-  assert.deepEqual(await validateDescriptors(order, { rows: [] }), []);
-});
 
 test("concurrent adapters for one schema stay independent", async () => {
   const adapter = (locale: Locale) => toStandardSchemaV1(form, makeHooks(locale))["~standard"];

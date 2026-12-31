@@ -8,7 +8,6 @@ import { ptBR } from "@lazyworks-dev/effect-schema-i18n/locales/pt-BR";
 import { useLocalizedSchema } from "@lazyworks-dev/effect-schema-i18n/react";
 import { useForm } from "@tanstack/react-form";
 import * as S from "effect/Schema";
-import { useEffect, useRef } from "react";
 
 const languages = {
   en: {
@@ -56,8 +55,6 @@ export function OrderForm({
 }) {
   const language = languages[locale];
   const validator = useLocalizedSchema(order, language.catalog, options);
-  const activeValidator = useRef(validator);
-  const server = useRef<readonly Descriptor[]>([]);
 
   const form = useForm({
     defaultValues,
@@ -76,23 +73,11 @@ export function OrderForm({
 
         if (signal.aborted) return;
 
-        server.current = errors;
-
-        return activeValidator.current.toFormErrors(errors);
+        return validator.toFormErrors(errors);
       },
     },
     onSubmit: ({ value }) => save(S.decodeUnknownSync(order)(value)),
   });
-
-  useEffect(() => {
-    activeValidator.current = validator;
-
-    if (server.current.length) {
-      form.setErrorMap({ onSubmit: validator.toFormErrors(server.current) });
-    } else if (form.state.isTouched) {
-      void form.validate("change");
-    }
-  }, [validator, form]);
 
   return (
     <form
@@ -121,10 +106,7 @@ export function OrderForm({
                       value={field.state.value}
                       aria-invalid={messages.length > 0}
                       aria-describedby="errors"
-                      onChange={(event) => {
-                        server.current = [];
-                        field.handleChange(event.target.value);
-                      }}
+                      onChange={(event) => field.handleChange(event.target.value)}
                     />
                     <div role="alert" id="errors">
                       {messages.join(" ")}
