@@ -30,7 +30,6 @@ const date = new Intl.DateTimeFormat(region, { dateStyle: "long", timeZone: "UTC
 
 const local = makeHooks(region, {
   checks: { "example/inStock": "stock" },
-  label: (path) => (path[0] === "items" ? "Artículos" : undefined),
   translate: (m) => (m.key === "custom" && m.id === "stock" ? "Sin existencias." : undefined),
   catalog: {
     minLength: ({ limit }) =>
