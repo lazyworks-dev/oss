@@ -1,8 +1,22 @@
-import { interval, type LocaleDefinition } from "../messages.ts";
+import type { LocaleDefinition, Range } from "../messages.ts";
+import { makeDateFormatter } from "./date.ts";
+
+const date = makeDateFormatter("ar");
 
 // Keep signs and delimiters in left-to-right order within Arabic text.
 function isolate(value: number | string) {
   return "\u2066" + value + "\u2069";
+}
+
+function numberRange({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }: Range) {
+  if (minimum === maximum && !exclusiveMinimum && !exclusiveMaximum) {
+    return `أدخل العدد ${isolate(minimum)}.`;
+  }
+
+  const lower = exclusiveMinimum ? "أكبر من" : "لا يقل عن";
+  const upper = exclusiveMaximum ? "أصغر من" : "لا يزيد على";
+
+  return `أدخل عددًا ${lower} ${isolate(minimum)} و${upper} ${isolate(maximum)}.`;
 }
 
 export const ar: LocaleDefinition<"ar"> = {
@@ -54,18 +68,23 @@ export const ar: LocaleDefinition<"ar"> = {
     greaterThan: ({ limit }) => `يجب أن يكون أكبر من ${isolate(limit)}.`,
     lessThan: ({ limit }) => `يجب أن يكون أصغر من ${isolate(limit)}.`,
     multipleOf: ({ limit }) => `يجب أن يكون من مضاعفات ${isolate(limit)}.`,
-    range: (bounds) => `يجب أن تقع القيمة في الفترة ${isolate(interval(bounds))}.`,
+    range: numberRange,
 
     bigintMinimum: ({ limit }) => `الحد الأدنى هو ${isolate(limit)}.`,
     bigintMaximum: ({ limit }) => `الحد الأقصى هو ${isolate(limit)}.`,
     bigintGreaterThan: ({ limit }) => `يجب أن يكون أكبر من ${isolate(limit)}.`,
     bigintLessThan: ({ limit }) => `يجب أن يكون أصغر من ${isolate(limit)}.`,
-    bigintRange: (bounds) => `يجب أن تقع القيمة في الفترة ${isolate(interval(bounds))}.`,
+    bigintRange: numberRange,
 
-    after: ({ limit }) => `يجب أن يكون التاريخ بعد ${isolate(limit)}.`,
-    before: ({ limit }) => `يجب أن يكون التاريخ قبل ${isolate(limit)}.`,
-    onOrAfter: ({ limit }) => `يجب أن يكون التاريخ في ${isolate(limit)} أو بعده.`,
-    onOrBefore: ({ limit }) => `يجب أن يكون التاريخ في ${isolate(limit)} أو قبله.`,
-    dateRange: (bounds) => `يجب أن يقع التاريخ في الفترة ${isolate(interval(bounds))}.`,
+    after: ({ limit }) => `يجب أن يكون التاريخ بعد ${isolate(date(limit))}.`,
+    before: ({ limit }) => `يجب أن يكون التاريخ قبل ${isolate(date(limit))}.`,
+    onOrAfter: ({ limit }) => `يجب أن يكون التاريخ في ${isolate(date(limit))} أو بعده.`,
+    onOrBefore: ({ limit }) => `يجب أن يكون التاريخ في ${isolate(date(limit))} أو قبله.`,
+    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) => {
+      const lower = exclusiveMinimum ? "بعد" : "في أو بعد";
+      const upper = exclusiveMaximum ? "قبل" : "في أو قبل";
+
+      return `اختر تاريخًا ${lower} ${isolate(date(minimum))} و${upper} ${isolate(date(maximum))}.`;
+    },
   },
 };

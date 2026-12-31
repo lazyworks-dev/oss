@@ -1,4 +1,18 @@
-import { interval, type LocaleDefinition } from "../messages.ts";
+import type { LocaleDefinition, Range } from "../messages.ts";
+import { makeDateFormatter } from "./date.ts";
+
+const date = makeDateFormatter("zh-Hans");
+
+function numberRange({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }: Range) {
+  if (minimum === maximum && !exclusiveMinimum && !exclusiveMaximum) {
+    return `请输入 ${minimum}。`;
+  }
+
+  const lower = exclusiveMinimum ? "大于" : "大于或等于";
+  const upper = exclusiveMaximum ? "小于" : "小于或等于";
+
+  return `请输入${lower} ${minimum} 且${upper} ${maximum} 的数值。`;
+}
 
 export const zhHans: LocaleDefinition<"zh-Hans"> = {
   code: "zh-Hans",
@@ -47,18 +61,23 @@ export const zhHans: LocaleDefinition<"zh-Hans"> = {
     greaterThan: ({ limit }) => `必须大于 ${limit}。`,
     lessThan: ({ limit }) => `必须小于 ${limit}。`,
     multipleOf: ({ limit }) => `必须是 ${limit} 的倍数。`,
-    range: (bounds) => `必须位于区间 ${interval(bounds)} 内。`,
+    range: numberRange,
 
     bigintMinimum: ({ limit }) => `最小值为 ${limit}。`,
     bigintMaximum: ({ limit }) => `最大值为 ${limit}。`,
     bigintGreaterThan: ({ limit }) => `必须大于 ${limit}。`,
     bigintLessThan: ({ limit }) => `必须小于 ${limit}。`,
-    bigintRange: (bounds) => `必须位于区间 ${interval(bounds)} 内。`,
+    bigintRange: numberRange,
 
-    after: ({ limit }) => `日期必须晚于 ${limit}。`,
-    before: ({ limit }) => `日期必须早于 ${limit}。`,
-    onOrAfter: ({ limit }) => `日期不得早于 ${limit}。`,
-    onOrBefore: ({ limit }) => `日期不得晚于 ${limit}。`,
-    dateRange: (bounds) => `日期必须位于区间 ${interval(bounds)} 内。`,
+    after: ({ limit }) => `日期必须晚于 ${date(limit)}。`,
+    before: ({ limit }) => `日期必须早于 ${date(limit)}。`,
+    onOrAfter: ({ limit }) => `日期不得早于 ${date(limit)}。`,
+    onOrBefore: ({ limit }) => `日期不得晚于 ${date(limit)}。`,
+    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) => {
+      const lower = exclusiveMinimum ? "必须晚于" : "不得早于";
+      const upper = exclusiveMaximum ? "必须早于" : "不得晚于";
+
+      return `日期${lower} ${date(minimum)}，且${upper} ${date(maximum)}。`;
+    },
   },
 };

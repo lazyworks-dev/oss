@@ -1,4 +1,8 @@
-import { decodeDescriptors, type Descriptor } from "@lazyworks-dev/effect-schema-i18n";
+import {
+  decodeDescriptors,
+  type Descriptor,
+  type Message,
+} from "@lazyworks-dev/effect-schema-i18n";
 import { ar } from "@lazyworks-dev/effect-schema-i18n/locales/ar";
 import { ptBR } from "@lazyworks-dev/effect-schema-i18n/locales/pt-BR";
 import { useLocalizedSchema } from "@lazyworks-dev/effect-schema-i18n/react";
@@ -7,14 +11,38 @@ import * as S from "effect/Schema";
 import { useEffect, useRef } from "react";
 
 const languages = {
-  en: { catalog: "en", code: "Code", save: "Save" },
-  es: { catalog: "es", code: "Código", save: "Guardar" },
-  "pt-BR": { catalog: ptBR, code: "Código", save: "Salvar" },
-  ar: { catalog: ar, code: "الرمز", save: "حفظ" },
+  en: {
+    catalog: "en",
+    code: "Code",
+    save: "Save",
+    retry: "We couldn't check your order. Try again.",
+  },
+  es: {
+    catalog: "es",
+    code: "Código",
+    save: "Guardar",
+    retry: "No pudimos verificar tu pedido. Inténtalo de nuevo.",
+  },
+  "pt-BR": {
+    catalog: ptBR,
+    code: "Código",
+    save: "Salvar",
+    retry: "Não foi possível verificar seu pedido. Tente novamente.",
+  },
+  ar: { catalog: ar, code: "الرمز", save: "حفظ", retry: "تعذّر التحقق من طلبك. حاول مرة أخرى." },
 } as const;
 
+const unavailable: readonly Descriptor[] = [
+  { path: [], message: { key: "custom", id: "order.unavailable" } },
+];
+const options = {
+  translate: (message: Message, locale: keyof typeof languages) =>
+    message.key === "custom" && message.id === "order.unavailable"
+      ? languages[locale].retry
+      : undefined,
+};
+
 const order = S.Struct({ items: S.Array(S.Struct({ code: S.String.check(S.isMaxLength(4)) })) });
-const unavailable: readonly Descriptor[] = [{ path: [], message: { key: "invalid" } }];
 const defaultValues: typeof order.Encoded = { items: [{ code: "" }] };
 
 export function OrderForm({
@@ -27,7 +55,7 @@ export function OrderForm({
   save: (value: typeof order.Type) => void;
 }) {
   const language = languages[locale];
-  const validator = useLocalizedSchema(order, language.catalog);
+  const validator = useLocalizedSchema(order, language.catalog, options);
   const activeValidator = useRef(validator);
   const server = useRef<readonly Descriptor[]>([]);
 

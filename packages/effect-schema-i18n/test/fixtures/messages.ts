@@ -13,7 +13,7 @@ export const cases = {
     Schema.Literal("yes"),
     secret,
     {
-      en: "Expected the specified value.",
+      en: "Enter a valid value.",
       es: "Se esperaba el valor indicado.",
       fr: "Valeur indiquée attendue.",
     },
@@ -21,38 +21,46 @@ export const cases = {
   bigint: [
     Schema.BigInt,
     secret,
-    { en: "Expected a bigint.", es: "Se esperaba un entero bigint.", fr: "Entier bigint attendu." },
+    {
+      en: "Enter a number without decimals.",
+      es: "Se esperaba un entero bigint.",
+      fr: "Entier bigint attendu.",
+    },
   ],
   symbol: [
     Schema.Symbol,
     secret,
-    { en: "Expected a symbol.", es: "Se esperaba un símbolo.", fr: "Symbole attendu." },
+    { en: "This value is not supported.", es: "Se esperaba un símbolo.", fr: "Symbole attendu." },
   ],
   null: [
     Schema.Null,
     secret,
-    { en: "Expected null.", es: "Se esperaba null.", fr: "Valeur null attendue." },
+    { en: "Leave this field blank.", es: "Se esperaba null.", fr: "Valeur null attendue." },
   ],
   undefined: [
     Schema.Undefined,
     secret,
-    { en: "Expected undefined.", es: "Se esperaba undefined.", fr: "Valeur undefined attendue." },
+    {
+      en: "Leave this field blank.",
+      es: "Se esperaba undefined.",
+      fr: "Valeur undefined attendue.",
+    },
   ],
   object: [
     Schema.Record(Schema.String, Schema.Number),
     secret,
-    { en: "Expected an object.", es: "Se esperaba un objeto.", fr: "Objet attendu." },
+    { en: "Enter the requested details.", es: "Se esperaba un objeto.", fr: "Objet attendu." },
   ],
   array: [
     Schema.Tuple([Schema.Number]),
     secret,
-    { en: "Expected an array.", es: "Se esperaba un arreglo.", fr: "Tableau attendu." },
+    { en: "Enter a list of values.", es: "Se esperaba un arreglo.", fr: "Tableau attendu." },
   ],
   date: [
     Schema.DateFromString,
     "not-a-date",
     {
-      en: "Expected a valid date.",
+      en: "Enter a valid date.",
       es: "Se esperaba una fecha válida.",
       fr: "Date valide attendue.",
     },
@@ -61,7 +69,7 @@ export const cases = {
     Schema.DateTimeUtc,
     secret,
     {
-      en: "Expected a valid date and time.",
+      en: "Enter a valid date and time.",
       es: "Se esperaba una fecha y hora válidas.",
       fr: "Date et heure valides attendues.",
     },
@@ -70,7 +78,7 @@ export const cases = {
     Schema.Union([Schema.String, Schema.String], { mode: "oneOf" }),
     secret,
     {
-      en: "Exactly one option must match.",
+      en: "Choose exactly one option.",
       es: "Debe coincidir exactamente una opción.",
       fr: "Une seule option doit correspondre.",
     },
@@ -83,18 +91,22 @@ export const cases = {
       }),
     ),
     secret,
-    { en: "Operation not allowed.", es: "Operación no permitida.", fr: "Opération interdite." },
+    {
+      en: "This action is not allowed.",
+      es: "Operación no permitida.",
+      fr: "Opération interdite.",
+    },
   ],
   unexpected: [
     Schema.Tuple([]),
     [secret],
-    { en: "Unexpected field.", es: "Campo inesperado.", fr: "Champ inattendu." },
+    { en: "This field is not allowed here.", es: "Campo inesperado.", fr: "Champ inattendu." },
   ],
   finite: [
     Schema.Finite,
     Infinity,
     {
-      en: "Expected a finite number.",
+      en: "Enter a valid number.",
       es: "Se esperaba un número finito.",
       fr: "Nombre fini attendu.",
     },
@@ -103,7 +115,7 @@ export const cases = {
     Schema.Array(Schema.String).check(Schema.isUnique()),
     [secret, secret],
     {
-      en: "Duplicate entries are not allowed.",
+      en: "Remove duplicate entries.",
       es: "No se permiten entradas duplicadas.",
       fr: "Doublons interdits.",
     },
@@ -116,18 +128,18 @@ export const cases = {
   minSize: [
     Schema.ReadonlySet(Schema.String).check(Schema.isMinSize(3)),
     new Set(),
-    { en: "Minimum size is 3.", es: "El tamaño mínimo es 3.", fr: "Taille minimale de 3." },
+    { en: "Use at least 3 items.", es: "El tamaño mínimo es 3.", fr: "Taille minimale de 3." },
   ],
   maxSize: [
     Schema.Record(Schema.String, Schema.Number).check(Schema.isMaxProperties(3)),
     { a: 1, b: 2, c: 3, d: 4 },
-    { en: "Maximum size is 3.", es: "El tamaño máximo es 3.", fr: "Taille maximale de 3." },
+    { en: "Use at most 3 items.", es: "El tamaño máximo es 3.", fr: "Taille maximale de 3." },
   ],
   minCodePoints: [
     Schema.String.check(Schema.isMinCodePoints(3)),
     "👍",
     {
-      en: "Minimum of 3 Unicode code points.",
+      en: "Use at least 3 characters.",
       es: "Mínimo de 3 puntos de código Unicode.",
       fr: "Minimum de 3 points de code Unicode.",
     },
@@ -136,7 +148,7 @@ export const cases = {
     Schema.String.check(Schema.isMaxCodePoints(3)),
     secret,
     {
-      en: "Maximum of 3 Unicode code points.",
+      en: "Use at most 3 characters.",
       es: "Máximo de 3 puntos de código Unicode.",
       fr: "Maximum de 3 points de code Unicode.",
     },
@@ -154,7 +166,7 @@ export const cases = {
     Schema.Record(Schema.String, Schema.Number).check(Schema.isBetweenProperties(2, 4)),
     {},
     {
-      en: "Size must be between 2 and 4.",
+      en: "Use 2 to 4 items.",
       es: "El tamaño debe estar entre 2 y 4.",
       fr: "Taille comprise entre 2 et 4.",
     },
@@ -163,7 +175,7 @@ export const cases = {
     Schema.String.check(Schema.isBetweenCodePoints(2, 4)),
     secret,
     {
-      en: "Use 2 to 4 Unicode code points.",
+      en: "Use 2 to 4 characters.",
       es: "Usa entre 2 y 4 puntos de código Unicode.",
       fr: "Utilisez entre 2 et 4 points de code Unicode.",
     },
@@ -172,36 +184,36 @@ export const cases = {
     Schema.Date.check(Schema.isGreaterThanDate(new Date(0))),
     new Date(-1),
     {
-      en: "Must be after 1970-01-01T00:00:00.000Z.",
-      es: "Debe ser posterior a 1970-01-01T00:00:00.000Z.",
-      fr: "Date postérieure à 1970-01-01T00:00:00.000Z.",
+      en: "Must be after January 1, 1970 at 00:00 UTC.",
+      es: "Debe ser posterior al 1 de enero de 1970 a las 00:00 UTC.",
+      fr: "Date postérieure au 1 janvier 1970 à 00:00 UTC.",
     },
   ],
   before: [
     Schema.Date.check(Schema.isLessThanDate(new Date(0))),
     new Date(1),
     {
-      en: "Must be before 1970-01-01T00:00:00.000Z.",
-      es: "Debe ser anterior a 1970-01-01T00:00:00.000Z.",
-      fr: "Date antérieure à 1970-01-01T00:00:00.000Z.",
+      en: "Must be before January 1, 1970 at 00:00 UTC.",
+      es: "Debe ser anterior al 1 de enero de 1970 a las 00:00 UTC.",
+      fr: "Date antérieure au 1 janvier 1970 à 00:00 UTC.",
     },
   ],
   onOrAfter: [
     Schema.Date.check(Schema.isGreaterThanOrEqualToDate(new Date(0))),
     new Date(-1),
     {
-      en: "Must be on or after 1970-01-01T00:00:00.000Z.",
-      es: "Debe ser igual o posterior a 1970-01-01T00:00:00.000Z.",
-      fr: "Date égale ou postérieure à 1970-01-01T00:00:00.000Z.",
+      en: "Must be on or after January 1, 1970 at 00:00 UTC.",
+      es: "Debe ser igual o posterior al 1 de enero de 1970 a las 00:00 UTC.",
+      fr: "Date égale ou postérieure au 1 janvier 1970 à 00:00 UTC.",
     },
   ],
   onOrBefore: [
     Schema.Date.check(Schema.isLessThanOrEqualToDate(new Date(0))),
     new Date(1),
     {
-      en: "Must be on or before 1970-01-01T00:00:00.000Z.",
-      es: "Debe ser igual o anterior a 1970-01-01T00:00:00.000Z.",
-      fr: "Date égale ou antérieure à 1970-01-01T00:00:00.000Z.",
+      en: "Must be on or before January 1, 1970 at 00:00 UTC.",
+      es: "Debe ser igual o anterior al 1 de enero de 1970 a las 00:00 UTC.",
+      fr: "Date égale ou antérieure au 1 janvier 1970 à 00:00 UTC.",
     },
   ],
   dateRange: [
@@ -210,16 +222,16 @@ export const cases = {
     ),
     new Date(1),
     {
-      en: "Date must be in [1970-01-01T00:00:00.000Z, 1970-01-01T00:00:00.001Z).",
-      es: "La fecha debe estar en [1970-01-01T00:00:00.000Z, 1970-01-01T00:00:00.001Z).",
-      fr: "Date dans [1970-01-01T00:00:00.000Z, 1970-01-01T00:00:00.001Z).",
+      en: "Must be at or after 00:00 and before 00:00:00.001 UTC on January 1, 1970.",
+      es: "La fecha debe ser igual o posterior al 1 de enero de 1970 a las 00:00 UTC y anterior al 1 de enero de 1970 a las 00:00:00,001 UTC.",
+      fr: "La date doit être égale ou postérieure au 1 janvier 1970 à 00:00 UTC et antérieure au 1 janvier 1970 à 00:00:00,001 UTC.",
     },
   ],
   bigintMinimum: [
     Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(9007199254740993n)),
     0n,
     {
-      en: "Minimum is 9007199254740993.",
+      en: "Must be at least 9007199254740993.",
       es: "El mínimo es 9007199254740993.",
       fr: "Minimum de 9007199254740993.",
     },
@@ -228,7 +240,7 @@ export const cases = {
     Schema.BigInt.check(Schema.isLessThanOrEqualToBigInt(9007199254740993n)),
     9007199254740994n,
     {
-      en: "Maximum is 9007199254740993.",
+      en: "Must be at most 9007199254740993.",
       es: "El máximo es 9007199254740993.",
       fr: "Maximum de 9007199254740993.",
     },
@@ -257,49 +269,53 @@ export const cases = {
     ),
     3n,
     {
-      en: "Must be in the interval [-1, 3).",
-      es: "Debe estar en el intervalo [-1, 3).",
-      fr: "Intervalle attendu [-1, 3).",
+      en: "Must be at least -1 and less than 3.",
+      es: "Debe ser como mínimo -1 y menor que 3.",
+      fr: "La valeur doit être supérieure ou égale à -1 et inférieure à 3.",
     },
   ],
   required: [
     Schema.Struct({ x: Schema.String }),
     {},
-    { en: "Required field.", es: "Campo obligatorio.", fr: "Champ obligatoire." },
+    { en: "This field is required.", es: "Campo obligatorio.", fr: "Champ obligatoire." },
   ],
   type: [
     Schema.Never,
     secret,
-    { en: "Incorrect type.", es: "Tipo incorrecto.", fr: "Type incorrect." },
+    { en: "Enter a valid value.", es: "Tipo incorrecto.", fr: "Type incorrect." },
   ],
   string: [
     Schema.String,
     42,
-    { en: "Expected text.", es: "Se esperaba texto.", fr: "Texte attendu." },
+    { en: "Enter text.", es: "Se esperaba texto.", fr: "Texte attendu." },
   ],
   boolean: [
     Schema.Boolean,
     secret,
-    { en: "Expected a boolean.", es: "Se esperaba un valor booleano.", fr: "Booléen attendu." },
+    { en: "Choose yes or no.", es: "Se esperaba un valor booleano.", fr: "Booléen attendu." },
   ],
   number: [
     Schema.Number,
     secret,
-    { en: "Expected a number.", es: "Se esperaba un número.", fr: "Nombre attendu." },
+    { en: "Enter a number.", es: "Se esperaba un número.", fr: "Nombre attendu." },
   ],
   range: [
     Schema.Number.check(Schema.isBetween({ minimum: -1, maximum: 3, exclusiveMaximum: true })),
     3,
     {
-      en: "Must be in the interval [-1, 3).",
-      es: "Debe estar en el intervalo [-1, 3).",
-      fr: "De -1 inclus à 3 exclu.",
+      en: "Must be at least -1 and less than 3.",
+      es: "Debe ser como mínimo -1 y menor que 3.",
+      fr: "La valeur doit être supérieure ou égale à -1 et inférieure à 3.",
     },
   ],
   integer: [
     Schema.Number.check(Schema.isInt()),
     0.5,
-    { en: "Expected an integer.", es: "Se esperaba un número entero.", fr: "Entier attendu." },
+    {
+      en: "Enter a number without decimals.",
+      es: "Se esperaba un número entero.",
+      fr: "Entier attendu.",
+    },
   ],
   minLength: [
     Schema.String.check(Schema.isMinLength(3)),
@@ -324,26 +340,26 @@ export const cases = {
   minimum: [
     Schema.Number.check(Schema.isGreaterThanOrEqualTo(5)),
     4,
-    { en: "Minimum is 5.", es: "El mínimo es 5.", fr: "Minimum de 5." },
+    { en: "Must be at least 5.", es: "El mínimo es 5.", fr: "Minimum de 5." },
   ],
   maximum: [
     Schema.Number.check(Schema.isLessThanOrEqualTo(9)),
     10,
-    { en: "Maximum is 9.", es: "El máximo es 9.", fr: "Maximum de 9." },
+    { en: "Must be at most 9.", es: "El máximo es 9.", fr: "Maximum de 9." },
   ],
   uuid: [
     Schema.String.check(Schema.isUUID()),
     secret,
-    { en: "Invalid UUID.", es: "UUID no válido.", fr: "UUID incorrect." },
+    { en: "Enter a valid ID.", es: "UUID no válido.", fr: "UUID incorrect." },
   ],
   format: [
     Schema.String.check(Schema.isPattern(/^a$/)),
     secret,
-    { en: "Invalid format.", es: "Formato no válido.", fr: "Format incorrect." },
+    { en: "Check the format.", es: "Formato no válido.", fr: "Format incorrect." },
   ],
   invalid: [
     Schema.String.check(Schema.makeFilter(() => false)),
     secret,
-    { en: "Invalid value.", es: "Valor no válido.", fr: "Valeur incorrecte." },
+    { en: "Check this value.", es: "Valor no válido.", fr: "Valeur incorrecte." },
   ],
 } satisfies Record<Exclude<Key, "union" | "custom">, Case>;

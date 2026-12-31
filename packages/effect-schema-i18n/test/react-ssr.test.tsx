@@ -31,7 +31,7 @@ test("a locale prop selects the validator independently for each component", () 
 
   assert.equal(
     labels,
-    "<span>Campo obligatorio.</span><span>Champ obligatoire.</span><span>Campo obrigatório.</span><span>Required field.</span>",
+    "<span>Campo obligatorio.</span><span>Champ obligatoire.</span><span>Campo obrigatório.</span><span>This field is required.</span>",
   );
 });
 

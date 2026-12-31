@@ -25,6 +25,8 @@ console.log(result.issues?.[0]?.message); // La longitud máxima es 4.
 
 Create hooks per request or form. Validation reports all errors by default. On success, `result.value` contains the decoded value.
 
+The default messages spell out both ends of a range. For example, “Must be at least -1 and less than 3.” Date limits display in UTC. The server descriptors keep the original ISO timestamps.
+
 Already handling an Effect failure? Use `es.format(error.issue)` for immediate text or `es.describe(error.issue)` for translation later.
 
 ## Locales
@@ -187,7 +189,7 @@ Unknown checks use `invalid`. Pattern checks share `format`. For schemas requiri
 
 Descriptors omit submitted values and explicit messages. Paths can contain user-supplied keys. Allowlist them with `mapPath` before sending. Keep constraints, public IDs and translations free of private data.
 
-`toStandardSchemaV1(schema, hooks)` uses the same localized adapter as `hooks.standardSchema(schema)`. Omitting options selects English. Passing only native Effect options delegates formatting to Effect, which can expand unions or include input when reporting is enabled.
+`toStandardSchemaV1(schema, hooks)` uses the same localized adapter as `hooks.standardSchema(schema)`. Omitting options or passing only `parseOptions` keeps the English messages. Supplying a native `leafHook` or `checkHook` without `format` delegates formatting to Effect, which can expand unions or include input when reporting is enabled.
 
 ## Verify compatibility
 

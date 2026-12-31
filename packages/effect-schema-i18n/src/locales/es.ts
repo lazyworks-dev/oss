@@ -1,4 +1,18 @@
-import { interval, type LocaleDefinition } from "../messages.ts";
+import type { LocaleDefinition, Range } from "../messages.ts";
+import { makeDateFormatter } from "./date.ts";
+
+const date = makeDateFormatter("es");
+
+function numberRange({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }: Range) {
+  if (minimum === maximum && !exclusiveMinimum && !exclusiveMaximum) {
+    return `Debe ser exactamente ${minimum}.`;
+  }
+
+  const lower = exclusiveMinimum ? "mayor que" : "como mínimo";
+  const upper = exclusiveMaximum ? "menor que" : "como máximo";
+
+  return `Debe ser ${lower} ${minimum} y ${upper} ${maximum}.`;
+}
 
 export const es: LocaleDefinition<"es"> = {
   code: "es",
@@ -47,18 +61,23 @@ export const es: LocaleDefinition<"es"> = {
     greaterThan: ({ limit }) => `Debe ser mayor que ${limit}.`,
     lessThan: ({ limit }) => `Debe ser menor que ${limit}.`,
     multipleOf: ({ limit }) => `Debe ser múltiplo de ${limit}.`,
-    range: (bounds) => `Debe estar en el intervalo ${interval(bounds)}.`,
+    range: numberRange,
 
     bigintMinimum: ({ limit }) => `El mínimo es ${limit}.`,
     bigintMaximum: ({ limit }) => `El máximo es ${limit}.`,
     bigintGreaterThan: ({ limit }) => `Debe ser mayor que ${limit}.`,
     bigintLessThan: ({ limit }) => `Debe ser menor que ${limit}.`,
-    bigintRange: (bounds) => `Debe estar en el intervalo ${interval(bounds)}.`,
+    bigintRange: numberRange,
 
-    after: ({ limit }) => `Debe ser posterior a ${limit}.`,
-    before: ({ limit }) => `Debe ser anterior a ${limit}.`,
-    onOrAfter: ({ limit }) => `Debe ser igual o posterior a ${limit}.`,
-    onOrBefore: ({ limit }) => `Debe ser igual o anterior a ${limit}.`,
-    dateRange: (bounds) => `La fecha debe estar en ${interval(bounds)}.`,
+    after: ({ limit }) => `Debe ser posterior al ${date(limit)}.`,
+    before: ({ limit }) => `Debe ser anterior al ${date(limit)}.`,
+    onOrAfter: ({ limit }) => `Debe ser igual o posterior al ${date(limit)}.`,
+    onOrBefore: ({ limit }) => `Debe ser igual o anterior al ${date(limit)}.`,
+    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) => {
+      const lower = exclusiveMinimum ? "posterior al" : "igual o posterior al";
+      const upper = exclusiveMaximum ? "anterior al" : "igual o anterior al";
+
+      return `La fecha debe ser ${lower} ${date(minimum)} y ${upper} ${date(maximum)}.`;
+    },
   },
 };

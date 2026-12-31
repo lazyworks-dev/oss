@@ -15,6 +15,8 @@ The six RC.2 catalogs are drafts. A native speaker should review each one before
 
 ## Add or review a catalog
 
+Write for someone correcting a field. Say what to enter, spell out which limits are allowed and use a unit only when the rule identifies it. Avoid code terms, interval notation and raw timestamps. See the [English field examples](test/input-messages.test.ts).
+
 1. Export a complete `LocaleDefinition` from `src/locales/<code>.ts`. Add its `./locales/<code>` entry to `package.json` and the [import table](README.md#locales). The build reads the manifest.
 2. Add public examples in [the locale tests](test/locales.test.ts). Check singular and plural counts, strict and inclusive limits, timestamps and integers beyond JavaScript's safe range. Keep input values and private check IDs out of messages.
 3. Run [the workspace checks](../../CONTRIBUTING.md#verify-changes) and `npm run matrix:all` in this package. The matrix also checks bundle isolation.

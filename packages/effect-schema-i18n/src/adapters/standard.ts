@@ -5,6 +5,7 @@ import type { StandardSchemaV1 } from "effect/StandardSchema";
 
 import type { StandardSchemaOptions } from "../hooks.ts";
 import { invalid } from "../issues/classify.ts";
+import { en } from "../locales/en.ts";
 
 /** Adapt the same AST on a fresh schema. Effect 4.0.0–4.0.5 cache the first
  * validator on their receiver, including its locale and parse options. */
@@ -26,7 +27,7 @@ export function adapt<S extends Schema.ConstraintDecoder<unknown>>(
     if (exit._tag === "Success") return exit.value;
 
     // A defect can include submitted data. Never render its cause.
-    let message = "Invalid value.";
+    let message = en.catalog.invalid({ key: "invalid" });
 
     try {
       message = options.render?.({ path: [], message: invalid() }) ?? message;

@@ -18,6 +18,7 @@ import { cases } from "./fixtures/messages.ts";
 import { failure, secret } from "./fixtures/validation.ts";
 
 const languages = [
+  ["es", "es", "Campo obligatorio.", "La longitud máxima es 4."],
   [ar, "ar", "هذا الحقل مطلوب.", "الحد الأقصى للطول هو \u20664\u2069."],
   [de, "de", "Pflichtfeld.", "Die Höchstlänge beträgt 4."],
   [fr, "fr", "Champ obligatoire.", "Longueur maximale de 4."],
@@ -36,12 +37,29 @@ const samples: readonly Descriptor[] = [
   { path: [], message: { key: "custom", id: secret } },
 ];
 
+function checkLimit(text: string, limit: string | number) {
+  if (typeof limit === "string" && limit.includes("T")) {
+    const time = limit
+      .slice(11, -1)
+      .replace(/\.000$/, "")
+      .replace(/^(\d\d:\d\d):00$/, "$1");
+
+    assert.ok(text.includes(limit.slice(0, 4)), text);
+    assert.ok(text.replaceAll(",", ".").includes(time + " UTC"), text);
+    assert.ok(!text.includes(limit), text);
+    return;
+  }
+
+  assert.ok(text.includes(String(limit)), text);
+}
+
 function checkConstraints(text: string, message: Message) {
-  if ("limit" in message) assert.ok(text.includes(String(message.limit)), message.key);
+  if ("limit" in message) checkLimit(text, message.limit);
 
   if ("minimum" in message) {
-    assert.ok(text.includes(String(message.minimum)), message.key);
-    assert.ok(text.includes(String(message.maximum)), message.key);
+    assert.doesNotMatch(text, /[[\]()<>≤≥]/u);
+    checkLimit(text, message.minimum);
+    checkLimit(text, message.maximum);
   }
 }
 
@@ -55,11 +73,11 @@ for (const [locale, code, required, tooLong] of languages) {
   test(
     code + " formats field and server errors without changing the selected language",
     async () => {
-      const hooks = makeHooks(locale);
+      const hooks = makeHooks<typeof code>(locale);
       const [schema, input] = cases.required;
       const result = await hooks.standardSchema(schema)["~standard"].validate(input);
 
-      assert.equal(locale.code, code);
+      assert.equal(typeof locale === "string" ? locale : locale.code, code);
       assert.deepEqual(result.issues, [{ path: ["x"], message: required }]);
 
       const parsed = decodeDescriptors([
@@ -68,12 +86,15 @@ for (const [locale, code, required, tooLong] of languages) {
 
       assert.equal(parsed._tag, "Some");
       assert.deepEqual(hooks.toFormErrors(parsed.value)?.fields["items[0].code"], [tooLong]);
-      assert.equal(server.render({ path: [], message: { key: "required" } }), "Required field.");
+      assert.equal(
+        server.render({ path: [], message: { key: "required" } }),
+        "This field is required.",
+      );
     },
   );
 
   test(code + " translates every key and preserves only public constraints", () => {
-    const hooks = makeHooks(locale);
+    const hooks = makeHooks<typeof code>(locale);
     const keys = new Set(samples.map(({ message }) => message.key));
 
     assert.equal(keys.size, Object.keys(cases).length + 2);
@@ -89,7 +110,7 @@ for (const [locale, code, required, tooLong] of languages) {
   });
 
   test(code + " distinguishes all four combinations of open and closed boundaries", () => {
-    const hooks = makeHooks(locale);
+    const hooks = makeHooks<typeof code>(locale);
 
     for (const range of ranges) {
       const results = new Set<string>();
@@ -112,7 +133,7 @@ for (const [locale, code, required, tooLong] of languages) {
   });
 }
 
-test("Arabic keeps signed numbers, date strings and interval delimiters together in RTL text", () => {
+test("Arabic keeps each signed limit and date readable in RTL text", () => {
   const hooks = makeHooks(ar);
   const number = hooks.render({ path: [], message: { key: "greaterThan", limit: -1.5 } });
   const interval = hooks.render({
@@ -131,6 +152,7 @@ test("Arabic keeps signed numbers, date strings and interval delimiters together
   });
 
   assert.ok(number.includes("\u2066-1.5\u2069"));
-  assert.ok(interval.includes("\u2066(-2, 7]\u2069"));
-  assert.ok(date.includes("\u20662020-02-29T00:00:00.000Z\u2069"));
+  assert.ok(interval.includes("\u2066-2\u2069"));
+  assert.ok(interval.includes("\u20667\u2069"));
+  assert.match(date, /\u206629 .* 2020 .*00:00 UTC\u2069/u);
 });

@@ -21,10 +21,10 @@ test("concurrent adapters for one schema stay independent", async () => {
 
   assert.equal("~standard" in form, false);
   assert.deepEqual(results, [
-    "Required field.",
+    "This field is required.",
     "Campo obligatorio.",
     "Campo obligatorio.",
-    "Required field.",
+    "This field is required.",
   ]);
 });
 
@@ -149,7 +149,7 @@ test("unions give one safe error even for empty candidates and repeated paths", 
   const bad = { items: [secret, { x: { token: secret } }] };
 
   for (const [hooks, message] of [
-    [makeHooks("en"), "No option matched."],
+    [makeHooks("en"), "Use one of the accepted formats."],
     [makeHooks("es"), "Ninguna opción coincide."],
     [makeHooks(fr), "Aucune option ne correspond."],
   ] as const) {
@@ -268,7 +268,7 @@ test("a discriminated union retains the selected branch and numeric tuple path",
 
   const hooks = makeHooks("en");
   const input = { kind: "a", pair: ["ok", secret] };
-  const expected = { issues: [{ path: ["pair", 1], message: "Expected a number." }] };
+  const expected = { issues: [{ path: ["pair", 1], message: "Enter a number." }] };
 
   assert.deepEqual(hooks.format(failure(schema, input)), expected);
   assert.deepEqual(await toStandardSchemaV1(schema, hooks)["~standard"].validate(input), expected);
@@ -400,7 +400,7 @@ test("a path policy can redact dynamic record keys before labeling or export", a
     { path: ["scores", "*"], message: { key: "number" } },
   ]);
   assert.deepEqual(await toStandardSchemaV1(schema, hooks)["~standard"].validate(bad), {
-    issues: [{ path: ["scores", "*"], message: "scores.* — Expected a number." }],
+    issues: [{ path: ["scores", "*"], message: "scores.* — Enter a number." }],
   });
 });
 

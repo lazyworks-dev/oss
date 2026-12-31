@@ -49,7 +49,7 @@ test("changing language renders saved server errors without another request", ()
     await page.render("en");
 
     assert.equal(page.document.querySelector("form")!.dir, "ltr");
-    assert.equal(page.error(), "Operation not allowed.");
+    assert.equal(page.error(), "This action is not allowed.");
     assert.equal(page.calls.requests, 1);
 
     await page.edit("OK");
@@ -76,13 +76,15 @@ test("a pending server response uses the new language and leaves the submitted v
 
     await page.render("en");
 
-    assert.equal(page.error(), "Required field.");
+    assert.equal(page.error(), "This field is required.");
     assert.equal(page.calls.requests, 1);
   }));
 
-test("private server failures stay hidden and a corrected submission saves once", () =>
+test("failed requests offer a retry without blaming the field or exposing server details", () =>
   withOrderForm(async (page) => {
     const text = () => page.document.body.textContent!;
+    const retry = "We couldn't check your order. Try again.";
+    const reintentar = "No pudimos verificar tu pedido. Inténtalo de nuevo.";
 
     await page.render("en");
 
@@ -91,19 +93,28 @@ test("private server failures stay hidden and a corrected submission saves once"
       await page.submit();
 
       assert.equal(page.calls.saves, 0);
-      assert.ok(text().includes("Invalid value."));
+      assert.equal(page.error(), "");
+      assert.equal(page.value(), code);
+      assert.ok(text().includes(retry));
       assert.ok(!text().includes("private server details"));
     }
 
     await page.render("es");
 
-    assert.ok(text().includes("Valor no válido."));
+    assert.ok(text().includes(reintentar));
+    assert.ok(!text().includes(retry));
+    assert.equal(page.calls.requests, 2);
+
+    await page.submit();
+
+    assert.deepEqual(page.calls, { requests: 3, saves: 0 });
+    assert.ok(text().includes(reintentar));
 
     await page.edit("OK");
     await page.submit();
 
-    assert.deepEqual(page.calls, { requests: 3, saves: 1 });
-    assert.ok(!text().includes("Invalid value."));
-    assert.ok(!text().includes("Valor no válido."));
+    assert.deepEqual(page.calls, { requests: 4, saves: 1 });
+    assert.ok(!text().includes(retry));
+    assert.ok(!text().includes(reintentar));
     assert.equal(page.error(), "");
   }));

@@ -80,7 +80,7 @@ test("partial catalogs inherit the requested locale without mutating it", () => 
 test("default Standard Schema adapter uses the English catalog", async () => {
   const result = await toStandardSchemaV1(S.Number)["~standard"].validate("do-not-echo");
 
-  assert.deepEqual(result.issues, [{ path: [], message: "Expected a number." }]);
+  assert.deepEqual(result.issues, [{ path: [], message: "Enter a number." }]);
 });
 
 test("a malformed server response never means validation succeeded", () => {

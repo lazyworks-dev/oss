@@ -1,4 +1,18 @@
-import { interval, type LocaleDefinition } from "../messages.ts";
+import type { LocaleDefinition, Range } from "../messages.ts";
+import { makeDateFormatter } from "./date.ts";
+
+const date = makeDateFormatter("de");
+
+function numberRange({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }: Range) {
+  if (minimum === maximum && !exclusiveMinimum && !exclusiveMaximum) {
+    return `Der Wert muss genau ${minimum} sein.`;
+  }
+
+  const lower = exclusiveMinimum ? "größer als" : "mindestens";
+  const upper = exclusiveMaximum ? "kleiner als" : "höchstens";
+
+  return `Der Wert muss ${lower} ${minimum} und ${upper} ${maximum} sein.`;
+}
 
 export const de: LocaleDefinition<"de"> = {
   code: "de",
@@ -49,18 +63,23 @@ export const de: LocaleDefinition<"de"> = {
     greaterThan: ({ limit }) => `Muss größer als ${limit} sein.`,
     lessThan: ({ limit }) => `Muss kleiner als ${limit} sein.`,
     multipleOf: ({ limit }) => `Muss ein Vielfaches von ${limit} sein.`,
-    range: (bounds) => `Muss im Intervall ${interval(bounds)} liegen.`,
+    range: numberRange,
 
     bigintMinimum: ({ limit }) => `Das Minimum beträgt ${limit}.`,
     bigintMaximum: ({ limit }) => `Das Maximum beträgt ${limit}.`,
     bigintGreaterThan: ({ limit }) => `Muss größer als ${limit} sein.`,
     bigintLessThan: ({ limit }) => `Muss kleiner als ${limit} sein.`,
-    bigintRange: (bounds) => `Muss im Intervall ${interval(bounds)} liegen.`,
+    bigintRange: numberRange,
 
-    after: ({ limit }) => `Muss nach ${limit} liegen.`,
-    before: ({ limit }) => `Muss vor ${limit} liegen.`,
-    onOrAfter: ({ limit }) => `Darf nicht vor ${limit} liegen.`,
-    onOrBefore: ({ limit }) => `Darf nicht nach ${limit} liegen.`,
-    dateRange: (bounds) => `Das Datum muss im Intervall ${interval(bounds)} liegen.`,
+    after: ({ limit }) => `Muss nach ${date(limit)} liegen.`,
+    before: ({ limit }) => `Muss vor ${date(limit)} liegen.`,
+    onOrAfter: ({ limit }) => `Darf nicht vor ${date(limit)} liegen.`,
+    onOrBefore: ({ limit }) => `Darf nicht nach ${date(limit)} liegen.`,
+    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) => {
+      const lower = exclusiveMinimum ? "nach dem" : "frühestens am";
+      const upper = exclusiveMaximum ? "vor dem" : "spätestens am";
+
+      return `Das Datum muss ${lower} ${date(minimum)} und ${upper} ${date(maximum)} liegen.`;
+    },
   },
 };

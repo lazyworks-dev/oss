@@ -1,4 +1,18 @@
-import { interval, type LocaleDefinition } from "../messages.ts";
+import type { LocaleDefinition, Range } from "../messages.ts";
+import { makeDateFormatter } from "./date.ts";
+
+const date = makeDateFormatter("ja");
+
+function numberRange({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }: Range) {
+  if (minimum === maximum && !exclusiveMinimum && !exclusiveMaximum) {
+    return `${minimum} を入力してください。`;
+  }
+
+  const lower = exclusiveMinimum ? "より大きく" : "以上で";
+  const upper = exclusiveMaximum ? "未満" : "以下";
+
+  return `${minimum} ${lower}、${maximum} ${upper}の数値を入力してください。`;
+}
 
 export const ja: LocaleDefinition<"ja"> = {
   code: "ja",
@@ -49,18 +63,23 @@ export const ja: LocaleDefinition<"ja"> = {
     greaterThan: ({ limit }) => `${limit} より大きい値が必要です。`,
     lessThan: ({ limit }) => `${limit} より小さい値が必要です。`,
     multipleOf: ({ limit }) => `${limit} の倍数が必要です。`,
-    range: (bounds) => `値は区間 ${interval(bounds)} 内である必要があります。`,
+    range: numberRange,
 
     bigintMinimum: ({ limit }) => `最小値は ${limit} です。`,
     bigintMaximum: ({ limit }) => `最大値は ${limit} です。`,
     bigintGreaterThan: ({ limit }) => `${limit} より大きい値が必要です。`,
     bigintLessThan: ({ limit }) => `${limit} より小さい値が必要です。`,
-    bigintRange: (bounds) => `値は区間 ${interval(bounds)} 内である必要があります。`,
+    bigintRange: numberRange,
 
-    after: ({ limit }) => `${limit} より後の日付が必要です。`,
-    before: ({ limit }) => `${limit} より前の日付が必要です。`,
-    onOrAfter: ({ limit }) => `${limit} 以降の日付が必要です。`,
-    onOrBefore: ({ limit }) => `${limit} 以前の日付が必要です。`,
-    dateRange: (bounds) => `日付は区間 ${interval(bounds)} 内である必要があります。`,
+    after: ({ limit }) => `${date(limit)} より後の日付が必要です。`,
+    before: ({ limit }) => `${date(limit)} より前の日付が必要です。`,
+    onOrAfter: ({ limit }) => `${date(limit)} 以降の日付が必要です。`,
+    onOrBefore: ({ limit }) => `${date(limit)} 以前の日付が必要です。`,
+    dateRange: ({ minimum, maximum, exclusiveMinimum, exclusiveMaximum }) => {
+      const lower = exclusiveMinimum ? "より後" : "以降";
+      const upper = exclusiveMaximum ? "より前" : "以前";
+
+      return `${date(minimum)} ${lower}で、${date(maximum)} ${upper}の日時を入力してください。`;
+    },
   },
 };

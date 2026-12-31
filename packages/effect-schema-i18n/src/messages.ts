@@ -51,7 +51,7 @@ export type Key =
   | "uuid"
   | "integer";
 
-type Range<T> = {
+export type Range<T = number | string> = {
   readonly minimum: T;
   readonly maximum: T;
   readonly exclusiveMinimum: boolean;
@@ -82,13 +82,4 @@ export type Catalog = { readonly [K in Key]: (message: Message<K>) => string };
 export interface LocaleDefinition<Code extends string = string> {
   readonly code: Code;
   readonly catalog: Catalog;
-}
-
-export function interval({
-  minimum,
-  maximum,
-  exclusiveMinimum,
-  exclusiveMaximum,
-}: Range<number | string>) {
-  return `${exclusiveMinimum ? "(" : "["}${minimum}, ${maximum}${exclusiveMaximum ? ")" : "]"}`;
 }
