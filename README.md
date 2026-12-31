@@ -13,7 +13,7 @@ pnpm test
 pnpm exec nx show projects
 ```
 
-Use `pnpm quality` for a fast complexity check. See [Contributing](CONTRIBUTING.md#black-box-testing) for black-box testing with `@effect/vitest`, spacing and Bun support.
+Use `pnpm quality` for a fast complexity check. See [Contributing](CONTRIBUTING.md#black-box-testing) for black-box testing, spacing and Bun support.
 
 ## Optional agent skills
 

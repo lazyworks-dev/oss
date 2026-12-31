@@ -155,8 +155,6 @@ Unsupported shapes throw `ProjectionError` with `direction`, `path` and `kind`. 
 
 ## Test a contract
 
-Install Vitest 5 and the version of `@effect/vitest` matching your Effect version as development dependencies. Test the wire value through the same decoder your handler uses.
-
 ```ts test/readme.test.ts
 import { expect, it } from "@effect/vitest";
 import { effectArgs } from "@lazyworks-dev/effect-to-convex";
