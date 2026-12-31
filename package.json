@@ -8,7 +8,7 @@
   "scripts": {
     "check": "nx run-many -t check",
     "test": "nx run-many -t test",
-    "quality": "oxlint --deny-warnings packages libs/tooling && fallow health --complexity --only-rules high-cognitive-complexity --fail-on-findings --fail-on-parse-error",
+    "quality": "oxlint -c .oxlintrc.json --deny-warnings packages libs/tooling && fallow health --complexity --only-rules high-cognitive-complexity --fail-on-findings --fail-on-parse-error",
     "effect:sync": "node libs/tooling/workspace-policy/effect.mts --sync",
     "effect:check": "node libs/tooling/workspace-policy/effect.mts",
     "build": "nx run-many -t build",

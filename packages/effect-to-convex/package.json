@@ -31,7 +31,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "npm run build && oxlint --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
+    "typecheck": "npm run build && oxlint -c ../../.oxlintrc.json --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
     "test-bun": "bun --no-install run --bun vitest run test",
     "test": "npm run build && vitest run test --coverage --coverage.include=dist/*.js",
     "example": "npm run build && node examples/run.ts",
@@ -40,7 +40,7 @@
     "prepack": "npm run build -- --logLevel warn",
     "consumer": "npm run consumer:packed",
     "bench": "npm run build && node scripts/bench.mts",
-    "lint": "oxlint --deny-warnings src test examples scripts tsdown.config.ts",
+    "lint": "oxlint -c ../../.oxlintrc.json --deny-warnings src test examples scripts tsdown.config.ts",
     "format:check": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts",
     "consumer:packed": "node scripts/consumer.mts",
     "matrix:all": "npm run consumer:packed -- --all",

@@ -6,6 +6,12 @@
 - Fix vulnerabilities in our code and direct dependencies. Prefer upgrades, then a scoped pnpm patch if necessary. Report transitive peer findings separately.
 - Use [black-box tests](CONTRIBUTING.md#black-box-testing). Exercise only public interfaces and observable behavior.
 - Run `pnpm check` and `pnpm test` before submitting changes.
+- For [public API triage](CONTRIBUTING.md#public-api-triage) and [documentation review](CONTRIBUTING.md#documentation-review), use the contributor criteria.
+
+## GitHub and skills
+
+- For GitHub account selection, dependent PRs and merge verification, follow [GitHub delivery](CONTRIBUTING.md#github-delivery). Use `gh-stack-compact` for stack operations.
+- Edit only locally authored skills. Keep [installed skills](README.md#optional-agent-skills) intact. Put project conventions in the relevant guide, link it here and automate mechanical checks.
 
 ## Readability
 

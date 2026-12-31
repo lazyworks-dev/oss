@@ -42,7 +42,7 @@
     }
   },
   "scripts": {
-    "lint": "oxlint --deny-warnings src test examples scripts tsdown.config.ts",
+    "lint": "oxlint -c ../../.oxlintrc.json --deny-warnings src test examples scripts tsdown.config.ts",
     "format:check": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts",
     "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
     "test-bun": "bun --no-install run --bun vitest run test",

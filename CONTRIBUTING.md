@@ -1,5 +1,13 @@
 # Contributing
 
+## Public API triage
+
+Before recommending a new export or option, describe the consumer workflow, its frequency or impact, and what existing APIs cannot do. Try the smallest example using public exports. If that solves the problem, document it. Otherwise weigh the remaining benefit against compatibility and maintenance costs. Ask for a concrete use case when the evidence is missing.
+
+## Documentation review
+
+Check that each example shows the smallest complete consumer workflow and leaves application decisions to the caller. Use prose for tradeoffs, constraints and surprising behavior. Let executable examples show the syntax.
+
 ## Black-box testing
 
 Test through the same interfaces consumers use. A rewrite that preserves behavior should leave the tests unchanged.
@@ -26,6 +34,22 @@ Indentation shows nesting. A blank line marks a change of purpose.
 - Write scripts in `.mts`. Use Effect for filesystem, paths, subprocesses and cleanup. Keep runtime adapters out of library entry points.
 - Node runs release checks. With Bun installed, `pnpm test:bun` runs the suites and checks packed examples on both runtimes.
 - Search [vendored references](README.md#effect-reference) for examples. Keep them out of automated project scans and execution.
+
+## GitHub delivery
+
+Confirm the repository, authenticated identity and intended destination before pushing. Use the account authorized for this checkout. Scope account selection to the current process so concurrent agents keep their own identities.
+
+### Dependent PRs
+
+Record the intended trunk (normally `main`) and the expected PRs in order from bottom to top. After linking, after any base change and before merging, check the trunk, membership and order with `gh stack view --json`. Matching branch names alone do not establish stack membership.
+
+In a fresh checkout, [restore the optional skills](README.md#optional-agent-skills) or use GitHub’s stack view. With the GitHub API, inspect `stack` on each pull request. Confirm the same stack ID and trunk, consecutive positions and the expected size. If the destination or membership is wrong or unverifiable, pause the merge and report the discrepancy.
+
+### After merge
+
+Verify each PR’s resulting commit on the intended destination and check the linked issues. Use the merge, squash or rebase result GitHub recorded. If another integration rewrote that commit, compare the reviewed changes with the landed diff.
+
+If changes landed only on an intermediate branch, preserve it and check for an existing integration PR. Report any missing changes and open issues before claiming delivery.
 
 ## Verify changes
 

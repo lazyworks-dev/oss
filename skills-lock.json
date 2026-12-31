@@ -210,6 +210,13 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
+    "gh-stack-compact": {
+      "commit": "6ec394420babf56b767916e1b03e31bb1a3f9f2a",
+      "computedHash": "29fe151239c0c2bbdbc483d7666488bc6ff388f6202d8203a20008dacff1c191",
+      "skillPath": "skills/gh-stack-compact/SKILL.md",
+      "source": "luchillo17/gh-stack-compact",
+      "sourceType": "github"
+    },
     "git-guardrails-claude-code": {
       "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
       "computedHash": "7aa92e9d469c6cd0b24ed8accb2e4be681c44c1524d71604c06b4055b7b56482",
