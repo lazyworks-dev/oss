@@ -104,7 +104,7 @@ export function OrderForm({ locale }: { locale: Locale | typeof ptBR }) {
     <form.Field name="code">
       {(field) => (
         <label>
-          {locale === "en" ? "Code" : "Código"}
+          Code
           <input
             value={field.state.value}
             onChange={(event) => field.handleChange(event.target.value)}
@@ -117,7 +117,7 @@ export function OrderForm({ locale }: { locale: Locale | typeof ptBR }) {
 }
 ```
 
-The next validation uses the selected locale. The [full form](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/react.tsx) maps language codes to catalogs and switches text direction for Arabic.
+The next validation uses the selected locale. The [full form](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/react.tsx) shows how to translate field errors and server responses.
 
 `useLocalizedSchema(schema, locale, options?)` returns a typed Standard Schema validator. Keep schema, catalog and options references stable across renders.
 
@@ -171,18 +171,16 @@ assert.deepEqual(errors.map(en.render), ["Maximum length is 4."]);
 assert.deepEqual(errors.map(es.render), ["La longitud máxima es 4."]);
 ```
 
-## Customize the presentation
+## Customize error messages
 
 ```ts
 import { defineLocale, makeHooks } from "@lazyworks-dev/effect-schema-i18n";
 
 const colombian = defineLocale("es-CO", { required: () => "Completa este campo." }, "es");
-const hooks = makeHooks(colombian, {
-  label: (path) => path[0] === "sku" ? "Artículo" : undefined,
-});
+const hooks = makeHooks(colombian);
 
 console.log(hooks.render({ path: ["sku"], message: { key: "required" } }));
-// Artículo — Completa este campo.
+// Completa este campo.
 ```
 
 Immediate formatting honors explicit schema messages first. Otherwise, `translate` can return text or defer to `catalog` and the selected locale. For custom checks, map representation IDs to public IDs with `checks`. See [custom translations](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/validation.ts) and the [French catalog](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/src/locales/fr.ts).
@@ -196,7 +194,7 @@ Immediate formatting honors explicit schema messages first. Otherwise, `translat
 | `Key`, `Message` | Narrow parameter types by message key. |
 | `Descriptor`, `WireDescriptor` | Keep local issue paths or restrict them to JSON strings and nonnegative safe integers. |
 | `FormErrors` | Return field and form messages to TanStack. |
-| `LocalizedSchema`, `LocalizedSchemaOptions` | Import from `/react`. Pass labels, translations and `parseOptions` to the hook. |
+| `LocalizedSchema`, `LocalizedSchemaOptions` | Import from `/react`. Pass translations and `parseOptions` to the hook. |
 | `StandardSchemaOptions` | Pass parse options and formatting hooks to `toStandardSchemaV1`. |
 
 Unknown checks use `invalid`. Pattern checks share `format`. For schemas requiring services, run Effect in your application and format the resulting issue.

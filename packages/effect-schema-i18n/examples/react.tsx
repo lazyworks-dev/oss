@@ -12,23 +12,17 @@ import * as S from "effect/Schema";
 const languages = {
   en: {
     catalog: "en",
-    code: "Code",
-    save: "Save",
     retry: "We couldn't check your order. Try again.",
   },
   es: {
     catalog: "es",
-    code: "Código",
-    save: "Guardar",
     retry: "No pudimos verificar tu pedido. Inténtalo de nuevo.",
   },
   "pt-BR": {
     catalog: ptBR,
-    code: "Código",
-    save: "Salvar",
     retry: "Não foi possível verificar seu pedido. Tente novamente.",
   },
-  ar: { catalog: ar, code: "الرمز", save: "حفظ", retry: "تعذّر التحقق من طلبك. حاول مرة أخرى." },
+  ar: { catalog: ar, retry: "تعذّر التحقق من طلبك. حاول مرة أخرى." },
 } as const;
 
 const unavailable: readonly Descriptor[] = [
@@ -81,8 +75,6 @@ export function OrderForm({
 
   return (
     <form
-      lang={locale}
-      dir={locale === "ar" ? "rtl" : "ltr"}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -99,7 +91,7 @@ export function OrderForm({
 
                 return (
                   <>
-                    <label htmlFor="code">{language.code}</label>
+                    <label htmlFor="code">Code</label>
                     <input
                       id="code"
                       dir="auto"
@@ -108,7 +100,7 @@ export function OrderForm({
                       aria-describedby="errors"
                       onChange={(event) => field.handleChange(event.target.value)}
                     />
-                    <div role="alert" id="errors">
+                    <div role="alert" id="errors" dir="auto">
                       {messages.join(" ")}
                     </div>
                   </>
@@ -117,10 +109,12 @@ export function OrderForm({
             </form.Field>
             <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
               {(errors) => (
-                <div role="alert">{Array.isArray(errors) ? errors.join(" ") : null}</div>
+                <div role="alert" dir="auto">
+                  {Array.isArray(errors) ? errors.join(" ") : null}
+                </div>
               )}
             </form.Subscribe>
-            <button type="submit">{language.save}</button>
+            <button type="submit">Save</button>
           </fieldset>
         )}
       </form.Subscribe>

@@ -6,13 +6,10 @@ import { withOrderForm } from "./fixtures/order-form.tsx";
 test("changing locale preserves input and the next edit uses the selected catalog", () =>
   withOrderForm(async (page) => {
     await page.render("en");
-    await page.render("ar");
 
     assert.equal(page.error(), "");
     assert.equal(page.calls.requests, 0);
-    assert.equal(page.document.querySelector("form")!.dir, "rtl");
 
-    await page.render("en");
     await page.edit("secret-input");
 
     assert.equal(page.error(), "Maximum length is 4.");
@@ -35,7 +32,7 @@ test("changing locale preserves input and the next edit uses the selected catalo
     assert.equal(page.calls.requests, 0);
   }));
 
-test("changing locale updates labels and direction without another request", () =>
+test("server errors use the selected catalog on each submission", () =>
   withOrderForm(async (page) => {
     await page.render("es");
     await page.edit("TAKE");
@@ -46,19 +43,17 @@ test("changing locale updates labels and direction without another request", () 
 
     await page.render("ar");
 
-    assert.equal(page.document.querySelector("form")!.lang, "ar");
-    assert.equal(page.document.querySelector("button")!.textContent, "حفظ");
-
-    await page.render("en");
-
-    assert.equal(page.document.querySelector("form")!.dir, "ltr");
     assert.equal(page.calls.requests, 1);
 
     await page.edit("OK");
-    await page.render("pt-BR");
 
     assert.equal(page.error(), "");
-    assert.equal(page.calls.requests, 1);
+
+    await page.edit("TAKE");
+    await page.submit();
+
+    assert.equal(page.error(), "العملية غير مسموح بها.");
+    assert.deepEqual(page.calls, { requests: 2, saves: 0 });
   }));
 
 test("a pending server response leaves the submitted value intact", () =>
