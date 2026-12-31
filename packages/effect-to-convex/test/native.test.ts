@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import {
   convexBytes,
   convexId,
@@ -11,7 +9,7 @@ import {
 import { v } from "convex/values";
 import * as S from "effect/Schema";
 
-void test("preserve native values, literals, enums and collections", () => {
+it("preserve native values, literals, enums and collections", () => {
   const schema = S.Struct({
     labels: S.Record(S.String, S.Array(S.Boolean)),
     payload: convexBytes,
@@ -31,8 +29,7 @@ void test("preserve native values, literals, enums and collections", () => {
     [input, v.string()],
     [output, v.number()],
   ] as const) {
-    assert.deepEqual(
-      convert(schema),
+    expect(convert(schema)).toStrictEqual(
       v.object({
         labels: v.record(v.string(), v.array(v.boolean())),
         payload: v.bytes(),
@@ -51,14 +48,14 @@ void test("preserve native values, literals, enums and collections", () => {
   }
 });
 
-void test("record keys preserve table identity on both sides", () => {
+it("record keys preserve table identity on both sides", () => {
   const contract = S.Record(convexId("members"), S.String);
 
   for (const convert of [input, output])
-    assert.deepEqual(convert(contract), v.record(v.id("members"), v.string()));
+    expect(convert(contract)).toStrictEqual(v.record(v.id("members"), v.string()));
 });
 
-void test("renames and brands project without executing checks", () => {
+it("renames and brands project without executing checks", () => {
   const annotated = S.String.check(
     S.makeFilter(() => {
       throw Error("must not run");
@@ -69,22 +66,22 @@ void test("renames and brands project without executing checks", () => {
     S.encodeKeys({ weight: "grams" }),
   );
 
-  assert.deepEqual(input(contract), v.object({ sku: v.string(), grams: v.string() }));
-  assert.deepEqual(output(contract), v.object({ sku: v.string(), weight: v.number() }));
+  expect(input(contract)).toStrictEqual(v.object({ sku: v.string(), grams: v.string() }));
+  expect(output(contract)).toStrictEqual(v.object({ sku: v.string(), weight: v.number() }));
 });
 
-void test("IDs for file storage and scheduled functions retain their system table", () => {
+it("IDs for file storage and scheduled functions retain their system table", () => {
   for (const table of ["_storage", "_scheduled_functions"] as const) {
     const id = convexId(table);
 
-    assert.deepEqual(input(id), v.id(table));
-    assert.deepEqual(output(id), v.id(table));
+    expect(input(id)).toStrictEqual(v.id(table));
+    expect(output(id)).toStrictEqual(v.id(table));
   }
 
   assert.throws(() => convexId("_other"), /Invalid Convex table name/);
 });
 
-void test("document validators include system fields without opening arbitrary reserved keys", () => {
+it("document validators include system fields without opening arbitrary reserved keys", () => {
   const doc = S.Struct({
     _id: convexId("files"),
     _creationTime: S.Number,
@@ -92,8 +89,7 @@ void test("document validators include system fields without opening arbitrary r
   });
 
   for (const project of [input, output]) {
-    assert.deepEqual(
-      project(doc),
+    expect(project(doc)).toStrictEqual(
       v.object({
         _id: v.id("files"),
         _creationTime: v.number(),

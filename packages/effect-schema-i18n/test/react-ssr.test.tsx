@@ -1,13 +1,11 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-
+import { assert, expect, it } from "@effect/vitest";
 import { defineLocale, type Locale } from "@lazyworks-dev/effect-schema-i18n";
 import { ptBR } from "@lazyworks-dev/effect-schema-i18n/locales/pt-BR";
 import { useLocalizedSchema } from "@lazyworks-dev/effect-schema-i18n/react";
 import * as S from "effect/Schema";
 import { renderToStaticMarkup } from "react-dom/server";
 
-test("a locale prop selects the validator independently for each component", () => {
+it("a locale prop selects the validator independently for each component", () => {
   const Order = S.Struct({ sku: S.String });
   const fr = defineLocale("fr", { required: () => "Champ obligatoire." });
 
@@ -29,13 +27,13 @@ test("a locale prop selects the validator independently for each component", () 
     </>,
   );
 
-  assert.equal(
+  assert.strictEqual(
     labels,
     "<span>Campo obligatorio.</span><span>Champ obligatoire.</span><span>Campo obrigatório.</span><span>This field is required.</span>",
   );
 });
 
-test("regional labels and parse options apply to the same form as saved server messages", () => {
+it("regional labels and parse options apply to the same form as saved server messages", () => {
   const Count = S.Struct({ count: S.NumberFromString });
 
   function Preview() {
@@ -48,13 +46,13 @@ test("regional labels and parse options apply to the same form as saved server m
     const rejected = validator["~standard"].validate({ count: "20", extra: "private" });
     const saved = validator.toFormErrors([{ path: ["extra"], message: { key: "required" } }]);
 
-    assert.deepEqual(parsed, { value: { count: 20 } });
+    expect(parsed).toStrictEqual({ value: { count: 20 } });
     assert.ok(!(rejected instanceof Promise));
 
     return <p>{[rejected.issues?.[0]?.message, saved?.fields.extra?.[0]].join(" / ")}</p>;
   }
 
-  assert.equal(
+  assert.strictEqual(
     renderToStaticMarkup(<Preview />),
     "<p>Otro — Campo inesperado. / Otro — Campo obligatorio.</p>",
   );

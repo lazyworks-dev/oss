@@ -129,6 +129,15 @@ export const examples = Effect.fn("docs.examples")(function* (dir: string, name:
   yield* stageReact(dir, name, markdown);
   if (name === "effect-to-convex") yield* stageConvex(dir, markdown);
 
+  // Run the test from the published README alongside the isolated package suite.
+  const test = markdown.match(/^```ts test\/readme\.test\.ts\n([\s\S]*?)^```$/m)?.[1];
+  if (!test) throw new Error("Missing Vitest example in " + name);
+
+  const tests = path.join(dir, name, "test");
+
+  yield* fs.makeDirectory(tests, { recursive: true });
+  yield* fs.writeFileString(path.join(tests, "readme.test.ts"), test);
+
   const examples: string[] = [];
 
   for (const [, code] of markdown.matchAll(/^```ts\n([\s\S]*?)^```$/gm)) {
