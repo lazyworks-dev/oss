@@ -128,7 +128,8 @@ function cli(...args: string[]) {
   });
 }
 
-it("CLI checks missing, current and stale output read-only", (t) => {
+// This scenario starts nine separate CLI processes on shared CI runners.
+it("CLI checks missing, current and stale output read-only", { timeout: 30_000 }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), "schema-gen-"));
   t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const out = join(dir, "output with spaces.ts");
