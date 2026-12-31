@@ -117,9 +117,7 @@ export function OrderForm({ locale }: { locale: Locale | typeof ptBR }) {
 }
 ```
 
-The next validation uses the selected locale. The [full form](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/react.tsx) shows how to translate field errors and server responses.
-
-`useLocalizedSchema(schema, locale, options?)` returns a typed Standard Schema validator. Keep schema, catalog and options references stable across renders.
+The next validation uses the selected locale. Keep schema, catalog and options references stable across renders. See the [full form](https://github.com/lazyworks-dev/oss/blob/main/packages/effect-schema-i18n/examples/react.tsx) for server errors.
 
 ### Server validation
 
@@ -150,7 +148,7 @@ console.log(es.toFormErrors(parsed.value)?.fields.code); // ["La longitud máxim
 
 ## Test translations
 
-Validate one fixture and reuse its descriptors to check each catalog. Install Vitest 5 and the version of `@effect/vitest` matching your Effect version as development dependencies.
+Reuse the same descriptors across catalogs to avoid repeating async checks.
 
 ```ts test/readme.test.ts
 import { expect, it } from "@effect/vitest";
