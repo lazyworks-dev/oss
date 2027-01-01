@@ -4,22 +4,46 @@
   "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
   "targets": {
     "check": {
-      "executor": "nx:run-commands",
+      "executor": "nx:noop",
+      "dependsOn": ["lint", "complexity", "check-manifests", "check-tools"]
+    },
+    "check-manifests": {
+      "command": "node libs/tooling/workspace-policy/check.mts",
+      "cache": false
+    },
+    "check-tools": {
+      "command": "tsrs -p tsconfig.tooling.json",
+      "cache": false
+    },
+    "lint": {
+      "command": "oxlint -c .oxlintrc.json --deny-warnings libs/tooling",
       "options": {
-        "commands": [
-          "pnpm quality",
-          "tsrs -p tsconfig.tooling.json",
-          "node libs/tooling/workspace-policy/check.mts"
-        ]
+        "cwd": "."
       },
       "cache": false
     },
-    "test-bun": {
-      "command": "bun test --no-install ./libs/tooling/",
+    "complexity": {
+      "command": "fallow health --complexity --only-rules high-cognitive-complexity --fail-on-findings --fail-on-parse-error",
       "cache": false
     },
     "test": {
       "command": "node --test \"libs/tooling/**/*.test.mts\"",
+      "cache": false
+    },
+    "test-bun": {
+      "command": "bun test --no-install ./libs/tooling/",
+      "cache": false,
+      "options": {
+        "cwd": "."
+      },
+      "dependsOn": []
+    },
+    "effect-check": {
+      "command": "node libs/tooling/workspace-policy/effect.mts",
+      "cache": false
+    },
+    "effect-sync": {
+      "command": "node libs/tooling/workspace-policy/effect.mts --sync",
       "cache": false
     }
   }

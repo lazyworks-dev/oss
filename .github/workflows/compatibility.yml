@@ -30,12 +30,10 @@ jobs:
       - run: npm install --global pnpm@12.31.0
       - run: pnpm install --frozen-lockfile
       - name: Test all stable Effect 4 releases
-        working-directory: packages/${{ matrix.package }}
-        run: npm run matrix:all
+        run: pnpm exec nx run @lazyworks-dev/${{ matrix.package }}:matrix:all
       - name: Exercise native Convex backend
         if: matrix.package == 'effect-to-convex'
-        working-directory: packages/effect-to-convex
-        run: npm run test:native
+        run: pnpm exec nx run @lazyworks-dev/effect-to-convex:test-native
 
   consumers:
     runs-on: ubuntu-latest
@@ -57,12 +55,11 @@ jobs:
           package-manager-cache: false
       - run: npm install --global pnpm@12.31.0
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm test
+      - run: pnpm exec nx run-many -t check test
       - name: Install the release tarballs and run the public API suites
         env:
           LW_PACK_DESTINATION: ${{ runner.temp }}/release
-        run: npm run test:packed
+        run: pnpm test:packed
       - name: Check package contents and ESM types
         run: |
           for file in "$RUNNER_TEMP"/release/lazyworks-dev-*.tgz; do

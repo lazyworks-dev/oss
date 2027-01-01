@@ -3,13 +3,14 @@
   "defaultBase": "main",
   "targetDefaults": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "cache": true
+      "dependsOn": ["^build"],
+      "cache": true,
+      "inputs": ["production", "^production"]
     },
     "typecheck": {
-      "cache": true
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": ["default", "{workspaceRoot}/.oxlintrc.json"]
     },
     "plan": {
       "cache": false
@@ -19,6 +20,52 @@
     },
     "destroy": {
       "cache": false
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "oxlint -c ../../.oxlintrc.json --deny-warnings src test examples scripts tsdown.config.ts"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/.oxlintrc.json"]
+    },
+    "format-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/.oxfmtrc.json"]
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts"
+      },
+      "cache": false
+    },
+    "test-bun": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "bun --no-install run --bun vitest run test"
+      },
+      "dependsOn": ["build"],
+      "cache": false
     }
+  },
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": ["{workspaceRoot}/pnpm-lock.yaml", "{workspaceRoot}/tsconfig.base.json"],
+    "production": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/package.json",
+      "{projectRoot}/tsconfig*.json",
+      "{projectRoot}/tsdown.config.ts",
+      "sharedGlobals"
+    ]
   }
 }

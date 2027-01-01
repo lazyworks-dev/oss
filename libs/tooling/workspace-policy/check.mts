@@ -5,25 +5,33 @@ import * as S from "effect/Schema";
 import { run } from "../runtime.mts";
 import { checkConsumers } from "./imports.mts";
 
-const dependencies = S.optionalKey(S.Record(S.String, S.String));
+const entries = S.optionalKey(S.Record(S.String, S.String));
 const Manifest = S.Struct({
   name: S.optionalKey(S.String),
   exports: S.optionalKey(S.Unknown),
   private: S.optionalKey(S.Boolean),
-  dependencies,
-  peerDependencies: dependencies,
-  optionalDependencies: dependencies,
-  devDependencies: dependencies,
+  scripts: entries,
+  dependencies: entries,
+  peerDependencies: entries,
+  optionalDependencies: entries,
+  devDependencies: entries,
 });
 
 const parse = S.decodeUnknownSync(S.fromJsonString(Manifest));
 
 function validate(path: string, manifest: typeof Manifest.Type): string[] {
-  if (!path.startsWith("packages/")) {
-    return manifest.private === true ? [] : [path + " must set private to true"];
+  const issues: string[] = [];
+
+  for (const [name, command] of Object.entries(manifest.scripts ?? {})) {
+    if (!/^nx(?:[ \t]+[^\r\n;&|<>`$]+)?$/.test(command.trim())) {
+      issues.push(`${path} scripts.${name} must run a single Nx command`);
+    }
   }
 
-  const issues: string[] = [];
+  if (!path.startsWith("packages/")) {
+    if (manifest.private !== true) issues.push(path + " must set private to true");
+    return issues;
+  }
 
   for (const field of ["dependencies", "peerDependencies", "optionalDependencies"] as const) {
     for (const name of Object.keys(manifest[field] ?? {})) {

@@ -1,0 +1,85 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@lazyworks-dev/effect-to-convex",
+  "projectType": "library",
+  "sourceRoot": "packages/effect-to-convex/src",
+  "targets": {
+    "build": {
+      "command": "tsdown",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {},
+    "format-check": {},
+    "format": {},
+    "typecheck": {
+      "command": "oxlint -c ../../.oxlintrc.json --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["lint", "format-check", "typecheck"]
+    },
+    "test": {
+      "command": "vitest run test --coverage --coverage.include=dist/*.js",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"]
+    },
+    "test-bun": {},
+    "example": {
+      "command": "node examples/run.ts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"]
+    },
+    "bench": {
+      "command": "node scripts/bench.mts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "test-native": {
+      "command": "node scripts/native.mts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "matrix": {
+      "command": "node scripts/consumer.mts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "configurations": {
+        "all": {
+          "command": "node scripts/consumer.mts --all"
+        }
+      },
+      "cache": false
+    },
+    "generated": {
+      "command": "node dist/cli.js examples/manifest.ts examples/generated.ts --check",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "configurations": {
+        "write": {
+          "command": "node dist/cli.js examples/manifest.ts examples/generated.ts"
+        }
+      },
+      "cache": false
+    }
+  }
+}

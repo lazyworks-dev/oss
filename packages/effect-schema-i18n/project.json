@@ -1,0 +1,63 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@lazyworks-dev/effect-schema-i18n",
+  "projectType": "library",
+  "sourceRoot": "packages/effect-schema-i18n/src",
+  "targets": {
+    "build": {
+      "command": "tsdown",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {},
+    "format-check": {},
+    "format": {},
+    "typecheck": {
+      "command": "tsrs --noEmit",
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["lint", "format-check", "typecheck"]
+    },
+    "test": {
+      "command": "vitest run test",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"]
+    },
+    "test-bun": {},
+    "example": {
+      "command": "node examples/validation.ts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"]
+    },
+    "example-tanstack": {
+      "command": "node examples/tanstack.ts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"]
+    },
+    "matrix": {
+      "command": "node scripts/matrix.mts",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "configurations": {
+        "all": {
+          "command": "node scripts/matrix.mts --all"
+        }
+      },
+      "cache": false
+    }
+  }
+}

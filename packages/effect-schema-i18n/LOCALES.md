@@ -19,4 +19,4 @@ Write for someone correcting a field. Say what to enter, spell out which limits 
 
 1. Export a complete `LocaleDefinition` from `src/locales/<code>.ts`. Add its `./locales/<code>` entry to `package.json` and the [import table](README.md#locales). The build reads the manifest.
 2. Add public examples in [the locale tests](test/locales.test.ts). Check singular and plural counts, strict and inclusive limits, timestamps and integers beyond JavaScript's safe range. Keep input values and private check IDs out of messages.
-3. Run [the workspace checks](../../CONTRIBUTING.md#verify-changes) and `npm run matrix:all` in this package. The matrix also checks bundle isolation.
+3. Run [the workspace checks](../../CONTRIBUTING.md#verify-changes) and `pnpm exec nx run @lazyworks-dev/effect-schema-i18n:matrix:all` at the root. The matrix also checks bundle isolation.

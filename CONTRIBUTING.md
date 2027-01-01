@@ -1,5 +1,9 @@
 # Contributing
 
+## Nx tasks
+
+Keep each `package.json` script to one Nx command. Put commands, inputs and outputs in the owning project’s `project.json`. Use `dependsOn` for prerequisites and `nx.json` for shared defaults. Keep tasks that change external state uncached.
+
 ## Public API triage
 
 Before recommending a new export or option, describe the consumer workflow, its frequency or impact, and what existing APIs cannot do. Try the smallest example using public exports. If that solves the problem, document it. Otherwise weigh the remaining benefit against compatibility and maintenance costs. Ask for a concrete use case when the evidence is missing.
@@ -55,7 +59,7 @@ If changes landed only on an intermediate branch, preserve it and check for an e
 
 Start with a failing behavior test. Follow [workspace setup](README.md#getting-started).
 
-Run `npm run test:packed` for API, README or transport changes. It checks both installed packages in isolation, including the Convex to TanStack Form flow.
+Run `pnpm test:packed` for API, README or transport changes. It checks both installed packages in isolation, including the Convex to TanStack Form flow.
 
 Keep each README test in a `ts test/readme.test.ts` fence so the packed consumer can extract, typecheck and run it.
 

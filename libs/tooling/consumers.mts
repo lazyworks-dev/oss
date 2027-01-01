@@ -43,7 +43,15 @@ export const readPackage = Effect.fn("consumer.readPackage")(function* (cwd = ".
 
 export const pack = Effect.fn("consumer.pack")(function* (cwd: string, destination: string) {
   const path = yield* Path;
-  const json = yield* npm(cwd, "pack", "--json", "--pack-destination", destination);
+  // Nx already built the package. Direct npm pack calls use the prepack hook.
+  const json = yield* npm(
+    cwd,
+    "pack",
+    "--ignore-scripts",
+    "--json",
+    "--pack-destination",
+    destination,
+  );
   const [result] = parsePack(json);
   const files = result.files.map(({ path }) => path);
   const pkg = yield* readPackage(cwd);

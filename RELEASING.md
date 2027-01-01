@@ -5,9 +5,9 @@ Both libraries are ESM. The workspace and internal tools stay private.
 ## Validate the candidate
 
 1. Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test`, `pnpm peers check` and `pnpm audit` at the workspace root. Use Node 24.18+ and the pinned pnpm version.
-2. Run [the packed consumer](CONTRIBUTING.md#verify-changes) at the root. In each package, run `npm run matrix:all`. These jobs access the public registry and install isolated consumers. New stable Effect versions beyond the declared ranges should fail strict installation until reviewed. Test before widening a peer range.
-3. In effect-to-convex, run `npm run test:native` using the official Convex local backend. No production credentials are needed. Check the example, generated code and bundle benchmark.
-4. In effect-schema-i18n, run `npm run example:tanstack`. The matrix checks core installs without React, React 18 server rendering and [catalog isolation](packages/effect-schema-i18n/LOCALES.md). The packed suite mounts TanStack Form with React 19.
+2. Run [the packed consumer](CONTRIBUTING.md#verify-changes) at the root. Run `pnpm exec nx run-many -t matrix -c all` for both libraries. These jobs access the public registry and install isolated consumers. New stable Effect versions beyond the declared ranges should fail strict installation until reviewed. Test before widening a peer range.
+3. Run `pnpm exec nx run @lazyworks-dev/effect-to-convex:test-native` using the official Convex local backend. No production credentials are needed. Check the example, generated code and bundle benchmark.
+4. Run `pnpm exec nx run @lazyworks-dev/effect-schema-i18n:example-tanstack`. The matrix checks core installs without React, React 18 server rendering and [catalog isolation](packages/effect-schema-i18n/LOCALES.md). The packed suite mounts TanStack Form with React 19.
 5. Run the manual compatibility workflow on the intended commit. Check the Apache 2.0 LICENSE and NOTICE in each tarball, README, ESM exports, CLI executable and type declarations. Keep all generated samples, tests and local credentials out of the tarball.
 
 ## Release decision

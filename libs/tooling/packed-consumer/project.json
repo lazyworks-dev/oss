@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "packed-consumer",
+  "projectType": "library",
+  "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
+  "implicitDependencies": ["@lazyworks-dev/effect-schema-i18n", "@lazyworks-dev/effect-to-convex"],
+  "targets": {
+    "test-packed": {
+      "command": "node libs/tooling/packed-consumer/run.mts",
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/libs/tooling/*.mts",
+        "{workspaceRoot}/.github/workflows/check.yml"
+      ],
+      "cache": false
+    },
+    "test-bun": {
+      "command": "node libs/tooling/packed-consumer/run.mts --bun",
+      "options": {
+        "cwd": "."
+      },
+      "dependsOn": ["^test-bun"],
+      "cache": false
+    }
+  }
+}
