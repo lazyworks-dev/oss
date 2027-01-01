@@ -117,6 +117,34 @@ test("tests and examples must reach production code through its public API", asy
   });
 });
 
+test("the policy reports each private module reference once at its source line", async () => {
+  const result = check({
+    "tests/consumer.cts": [
+      '// require("../src/comment")',
+      "const sample = \"require('../src/string')\";",
+      'const data = module.require("../src/data");',
+      'define("widget", ["public", "../src/widget"], factory);',
+      'export type Item = import("../src/types").Item;',
+      'declare module "../src/augment" {}',
+    ].join("\r\n"),
+    "tests/consumer.cjs": 'const tools = require("../src/tools");',
+  });
+
+  await assert.rejects(result, (error: Error) => {
+    const issues = error.message.match(/consumer\.c[tj]s:\d+ imports \S+/g) ?? [];
+
+    assert.deepEqual(issues.sort(), [
+      "consumer.cjs:1 imports ../src/tools.",
+      "consumer.cts:3 imports ../src/data.",
+      "consumer.cts:4 imports ../src/widget.",
+      "consumer.cts:5 imports ../src/types.",
+      "consumer.cts:6 imports ../src/augment.",
+    ]);
+
+    return true;
+  });
+});
+
 function verifySnapshot(extra: Record<string, string> = {}) {
   return run(
     Effect.gen(function* () {

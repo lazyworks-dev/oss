@@ -47,7 +47,7 @@
     "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
     "test-bun": "bun --no-install run --bun vitest run test",
     "test": "npm run build && vitest run test",
-    "typecheck": "npm run build && tsc --noEmit",
+    "typecheck": "npm run build && tsrs --noEmit",
     "build": "tsdown",
     "example:tanstack": "npm run build && node examples/tanstack.ts",
     "example": "npm run build && node examples/validation.ts",
@@ -80,6 +80,7 @@
     "react-dom": "19.3.1",
     "rolldown": "1.6.0",
     "tsdown": "0.23.13",
+    "tsrs": "7.1.1",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
