@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 import * as S from "effect/Schema";
-import ts from "typescript";
+import { API } from "tsrs/async";
 
 const parseManifest = S.decodeUnknownSync(
   S.fromJsonString(
@@ -35,29 +35,36 @@ const checkLinks = Effect.fn("docs.links")(function* (markdown: string, name: st
   }
 });
 
+async function exportedNames(files: string[]) {
+  await using api = new API();
+  await using program = await api.createProgram(files, { noLib: true, noResolve: true });
+  const { checker } = program.getProject();
+  const names = new Set<string>();
+
+  for (const file of files) {
+    const source = await program.getSourceFile(file);
+    const module = source && (await checker.getSymbolAtLocation(source));
+    if (!module) throw new Error("Missing declaration module " + file);
+
+    const exports = await checker.getExportsOfModule(module);
+    if (!exports.length) throw new Error("No exports in " + file);
+
+    for (const symbol of exports) names.add(symbol.name);
+  }
+
+  return names;
+}
+
 const checkExports = Effect.fn("docs.exports")(function* (root: string, markdown: string) {
   const fs = yield* FileSystem;
   const path = yield* Path;
   const pkg = parseManifest(yield* fs.readFileString(path.join(root, "package.json")));
   const files = Object.values(pkg.exports).map(({ types }) => path.join(root, types));
+  const names = yield* Effect.promise(() => exportedNames(files));
 
-  const program = ts.createProgram(files, { noLib: true, noResolve: true });
-  const checker = program.getTypeChecker();
-
-  for (const file of files) {
-    const source = program.getSourceFile(file);
-    const module = source && checker.getSymbolAtLocation(source);
-    if (!module) throw new Error("Missing declaration module " + file);
-
-    const exports = checker.getExportsOfModule(module);
-    if (!exports.length) throw new Error("No exports in " + file);
-
-    for (const symbol of exports) {
-      const name = symbol.getName();
-
-      if (!new RegExp("\\b" + name + "\\b").test(markdown)) {
-        throw new Error(pkg.name + " missing " + name);
-      }
+  for (const name of names) {
+    if (!new RegExp("\\b" + name + "\\b").test(markdown)) {
+      throw new Error(pkg.name + " missing " + name);
     }
   }
 });

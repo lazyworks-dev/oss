@@ -8,7 +8,7 @@
       "options": {
         "commands": [
           "pnpm quality",
-          "tsc -p tsconfig.tooling.json",
+          "tsrs -p tsconfig.tooling.json",
           "node libs/tooling/workspace-policy/check.mts"
         ]
       },

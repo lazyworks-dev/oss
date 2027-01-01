@@ -1,7 +1,16 @@
 import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
-import ts from "typescript";
+import {
+  type CallExpression,
+  isArrayLiteralExpression,
+  isCallExpression,
+  isIdentifier,
+  isPropertyAccessExpression,
+  isStringLiteralLikeNode,
+  type Node,
+} from "tsrs/ast";
+import { API } from "tsrs/async";
 
 const consumer = /(?:^|\/)(?:tests?|__tests__|typetest|examples?|fixtures|__fixtures__)\//;
 const testFile = /\.(?:test|spec|tst)\.[cm]?[jt]sx?$/;
@@ -59,6 +68,41 @@ function isPublic(
   return isExported(packages.get(name), "." + specifier.slice(name.length));
 }
 
+// The compiler's import list can omit CommonJS calls and AMD dependency arrays.
+function loaderArguments(call: CallExpression): readonly Node[] {
+  const { expression } = call;
+  const target = isPropertyAccessExpression(expression) ? expression.name : expression;
+  if (!isIdentifier(target)) return [];
+
+  const [first, second] = call.arguments;
+  if (target.text === "require" && first) return [first];
+  if (target.text !== "define") return [];
+
+  const deps = first && isStringLiteralLikeNode(first) ? second : first;
+  return deps && isArrayLiteralExpression(deps) ? deps.elements : [];
+}
+
+async function moduleReferences(api: API, name: string, text: string) {
+  await using parsed = await api.createSourceFile(name, text);
+  const { sourceFile } = parsed;
+  const references = new Set([...sourceFile.imports, ...sourceFile.moduleAugmentations]);
+
+  function visit(node: Node) {
+    if (isCallExpression(node)) {
+      for (const arg of loaderArguments(node)) references.add(arg);
+    }
+
+    node.forEachChild(visit);
+  }
+
+  visit(sourceFile);
+
+  return [...references].filter(isStringLiteralLikeNode).map((ref) => ({
+    specifier: ref.text,
+    line: sourceFile.getLineAndCharacterOfPosition(ref.getStart(sourceFile)).line + 1,
+  }));
+}
+
 export const checkConsumers = Effect.fn("policy.checkConsumers")(function* (
   packages: ReadonlyMap<string, unknown>,
 ) {
@@ -74,6 +118,7 @@ export const checkConsumers = Effect.fn("policy.checkConsumers")(function* (
     "!**/generated.ts",
   ]);
 
+  const api = yield* Effect.acquireDisposable(Effect.sync(() => new API()));
   const errors: string[] = [];
 
   for (const file of files) {
@@ -81,13 +126,12 @@ export const checkConsumers = Effect.fn("policy.checkConsumers")(function* (
     if (!isConsumer(name)) continue;
 
     const source = yield* fs.readFileString(file);
-    const { importedFiles } = ts.preProcessFile(source, true, true);
+    const imports = yield* Effect.promise(() => moduleReferences(api, name, source));
 
-    for (const { fileName, pos } of importedFiles) {
-      if (isPublic(path, packages, name, fileName)) continue;
+    for (const { specifier, line } of imports) {
+      if (isPublic(path, packages, name, specifier)) continue;
 
-      const line = source.slice(0, pos).split("\n").length;
-      errors.push(`${name}:${line} imports ${fileName}. Use the package's public API.`);
+      errors.push(`${name}:${line} imports ${specifier}. Use the package's public API.`);
     }
   }
 
