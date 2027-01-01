@@ -92,19 +92,20 @@ const main = Effect.gen(function* () {
       return yield* new CheckFailed({ message: "Installing the core library pulled in React" });
     }
 
-    const consumer = yield* verifyPeer(dir, pkg.name, "effect", version);
+    const resolve = yield* verifyPeer(dir, pkg.name, "effect", version);
     const suites = yield* prepareTests(dir);
 
     if (version === "4.2.1" || version === latest) {
-      yield* Effect.promise(() => measure(consumer.resolve(pkg.name), version));
-    }
+      const core = yield* resolve(pkg.name);
 
-    if (version === latest) {
-      const catalogs = Object.keys(pkg.exports)
-        .filter((name) => name.startsWith("./locales/"))
-        .map((name) => consumer.resolve(pkg.name + name.slice(1)));
+      yield* Effect.promise(() => measure(core, version));
 
-      yield* Effect.promise(() => measureCatalogs(consumer.resolve(pkg.name), catalogs));
+      if (version === latest) {
+        const names = Object.keys(pkg.exports).filter((name) => name.startsWith("./locales/"));
+        const catalogs = yield* Effect.forEach(names, (name) => resolve(pkg.name + name.slice(1)));
+
+        yield* Effect.promise(() => measureCatalogs(core, catalogs));
+      }
     }
 
     yield* node(

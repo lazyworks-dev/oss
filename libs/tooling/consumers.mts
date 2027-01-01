@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
@@ -117,14 +115,28 @@ const parseReport = S.decodeUnknownSync(
   S.fromJsonString(S.Struct({ numPassedTests: S.Int, numTotalTests: S.Int })),
 );
 
+// Resolve from the consumer's ESM context, including its export conditions.
+const resolveEntry = Effect.fn("consumer.resolveEntry")(function* (cwd: string, specifier: string) {
+  const path = yield* Path;
+  const url = yield* node(
+    cwd,
+    "--input-type=module",
+    "--eval",
+    "console.log(import.meta.resolve(process.argv[1]))",
+    specifier,
+  );
+
+  return yield* path.fromFileUrl(new URL(url.trim()));
+});
+
 // Resolve from the isolated consumer so the workspace cannot supply a missing test runner.
 export const runTests = Effect.fn("consumer.runTests")(function* (
   cwd: string,
   ...filters: string[]
 ) {
   const path = yield* Path;
-  const consumer = createRequire(path.join(cwd, "package.json"));
-  const cli = path.join(path.dirname(consumer.resolve("vitest/package.json")), "vitest.mjs");
+  const manifest = yield* resolveEntry(cwd, "vitest/package.json");
+  const cli = path.join(path.dirname(manifest), "vitest.mjs");
   const fs = yield* FileSystem;
   const report = yield* fs.makeTempFileScoped({ suffix: ".json" });
 
@@ -210,11 +222,12 @@ export const verifyPeer = Effect.fn("consumer.verifyPeer")(function* (
 ) {
   const fs = yield* FileSystem;
   const path = yield* Path;
-  const consumer = createRequire(path.join(dir, "package.json"));
-  const library = createRequire(path.join(dir, "node_modules", name, "package.json"));
+  const library = path.join(dir, "node_modules", name);
 
   const entry = peer === "effect" ? "effect/Schema" : "convex/values";
-  if (library.resolve(entry) !== consumer.resolve(entry))
+  const consumer = yield* resolveEntry(dir, entry);
+
+  if ((yield* resolveEntry(library, entry)) !== consumer)
     throw new Error("Duplicate peer: " + peer);
 
   const manifest = path.join(dir, "node_modules", peer, "package.json");
@@ -222,5 +235,5 @@ export const verifyPeer = Effect.fn("consumer.verifyPeer")(function* (
   if (resolved !== expected)
     throw new Error("Expected " + peer + "@" + expected + ", got " + resolved);
 
-  return consumer;
+  return (specifier: string) => resolveEntry(dir, specifier);
 });

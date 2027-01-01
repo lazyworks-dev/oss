@@ -7,7 +7,11 @@ export default defineConfig({
   tsconfig: "./tsconfig.build.json",
   format: "esm",
   platform: "neutral",
-  deps: { neverBundle: [/^node:/] },
+  // Bundle only the CLI's platform adapter. Effect stays a peer for every entry.
+  deps: {
+    alwaysBundle: [/^@effect\/platform-node-shared\//],
+    neverBundle: [/^node:/, /^effect\//],
+  },
   target: "es2023",
   fixedExtension: false,
   hash: false,

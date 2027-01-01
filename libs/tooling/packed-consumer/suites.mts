@@ -6,6 +6,7 @@ import { addDependencies, readPackage, runTests } from "../consumers.mts";
 import { node } from "../runtime.mts";
 
 const testTools = [
+  "@effect/platform-node-shared",
   "@effect/vitest",
   "@tanstack/react-form",
   "@types/jsdom",

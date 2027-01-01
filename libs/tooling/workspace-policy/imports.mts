@@ -16,6 +16,19 @@ const consumer = /(?:^|\/)(?:tests?|__tests__|typetest|examples?|fixtures|__fixt
 const testFile = /\.(?:test|spec|tst)\.[cm]?[jt]sx?$/;
 const implementation = /(?:^|\/)(?:src|dist|internal|private|node_modules|repos)(?:\/|$)/;
 
+function isNodeBuiltin(specifier: string) {
+  if (specifier.startsWith("node:")) return true;
+  if (!/^[a-z_][a-z0-9_/]*$/.test(specifier)) return false;
+
+  // The runtime resolves bare built-ins to the same URL as prefixed imports.
+  try {
+    return import.meta.resolve(specifier).startsWith("node:");
+  } catch {
+    // A package in a fixture or a sibling project can be absent here.
+    return false;
+  }
+}
+
 function isConsumer(file: string) {
   return consumer.test(file) || testFile.test(file);
 }
@@ -103,13 +116,14 @@ async function moduleReferences(api: API, name: string, text: string) {
   }));
 }
 
-export const checkConsumers = Effect.fn("policy.checkConsumers")(function* (
+export const checkImports = Effect.fn("policy.checkImports")(function* (
   packages: ReadonlyMap<string, unknown>,
 ) {
   const fs = yield* FileSystem;
   const path = yield* Path;
   const files = yield* fs.glob([
-    "{apps,libs,packages,test,tests,examples,typetest,fixtures,__tests__}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+    "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+    "{apps,libs,packages,scripts,tools,bin,test,tests,examples,typetest,fixtures,__tests__}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
     "!**/node_modules/**",
     "!**/dist/**",
     "!**/artifacts/**",
@@ -123,15 +137,15 @@ export const checkConsumers = Effect.fn("policy.checkConsumers")(function* (
 
   for (const file of files) {
     const name = file.replaceAll("\\", "/");
-    if (!isConsumer(name)) continue;
-
     const source = yield* fs.readFileString(file);
     const imports = yield* Effect.promise(() => moduleReferences(api, name, source));
 
     for (const { specifier, line } of imports) {
-      if (isPublic(path, packages, name, specifier)) continue;
-
-      errors.push(`${name}:${line} imports ${specifier}. Use the package's public API.`);
+      if (isNodeBuiltin(specifier)) {
+        errors.push(`${name}:${line} imports ${specifier}. Use Effect Platform or @effect/vitest.`);
+      } else if (isConsumer(name) && !isPublic(path, packages, name, specifier)) {
+        errors.push(`${name}:${line} imports ${specifier}. Use the package's public API.`);
+      }
     }
   }
 

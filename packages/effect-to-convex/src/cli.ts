@@ -1,7 +1,14 @@
 #!/usr/bin/env node
-import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
+import * as NodePath from "@effect/platform-node-shared/NodePath";
+import * as NodeStdio from "@effect/platform-node-shared/NodeStdio";
+import * as Console from "effect/Console";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import { FileSystem } from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import { Path } from "effect/Path";
+import { Stdio } from "effect/Stdio";
 
 import { generate } from "./codegen/generate.js";
 
@@ -17,37 +24,51 @@ const help = [
   "  -h, --help  Show this message.",
 ].join("\n");
 
-async function readOutput(path: string) {
-  try {
-    return await readFile(path, "utf8");
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+const readOutput = Effect.fn("codegen.readOutput")(function* (output: string) {
+  const fs = yield* FileSystem;
 
-    throw error;
-  }
+  return yield* fs.readFileString(output).pipe(
+    Effect.catchIf(
+      (error) => error.reason._tag === "NotFound",
+      () => Effect.succeed(undefined),
+    ),
+  );
+});
+
+const replaceOutput = Effect.fn("codegen.replaceOutput")(function* (
+  output: string,
+  source: string,
+) {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+  const directory = path.dirname(output);
+
+  yield* fs.makeDirectory(directory, { recursive: true });
+
+  // Keep the rename on one volume. The scope removes the staging directory on failure too.
+  const staging = yield* fs.makeTempDirectoryScoped({ directory, prefix: ".effect-to-convex-" });
+  const temporary = path.join(staging, "output.ts");
+
+  yield* fs.writeFileString(temporary, source, { flag: "wx" });
+  yield* fs.rename(temporary, output);
+});
+
+class GeneratorError extends Data.TaggedError("GeneratorError")<{ readonly message: string }> {}
+
+function toError(error: unknown) {
+  return new GeneratorError({ message: error instanceof Error ? error.message : String(error) });
 }
 
-async function replaceOutput(path: string, source: string) {
-  await mkdir(dirname(path), { recursive: true });
+const generateSource = Effect.fn("codegen.generateSource")(function* (url: URL) {
+  const manifest = yield* Effect.tryPromise({ try: () => import(url.href), catch: toError });
 
-  const temporary = path + "." + crypto.randomUUID() + ".tmp";
-  const file = await open(temporary, "wx");
+  return yield* Effect.try({ try: () => generate(manifest.validators), catch: toError });
+});
 
-  try {
-    try {
-      await file.writeFile(source);
-    } finally {
-      await file.close();
-    }
-
-    await rename(temporary, path);
-  } catch (error) {
-    await unlink(temporary);
-    throw error;
-  }
-}
-
-function parseArgs(args: string[]) {
+const options = Effect.gen(function* () {
+  const stdio = yield* Stdio;
+  const path = yield* Path;
+  const args = yield* stdio.args;
   const [input, output, flag] = args;
 
   if (args.length === 1 && (input === "--help" || input === "-h")) {
@@ -60,42 +81,48 @@ function parseArgs(args: string[]) {
     args.length > 3 ||
     (flag !== undefined && flag !== "--check") ||
     !output.endsWith(".ts") ||
-    resolve(input) === resolve(output)
+    path.resolve(input) === path.resolve(output)
   ) {
-    throw new Error(usage);
+    return yield* new GeneratorError({ message: usage });
   }
 
-  return { input, output, check: flag === "--check" };
-}
+  const url = yield* path.toFileUrl(path.resolve(input));
 
-async function main(args: string[]) {
-  const options = parseArgs(args);
-  if (!options) {
-    console.log(help);
-    return;
-  }
+  return { url, output, check: flag === "--check" };
+});
 
-  const { input, output, check } = options;
-  const manifest = await import(pathToFileURL(resolve(input)).href);
-  const source = generate(manifest.validators);
-  const current = await readOutput(output);
+const main = Effect.gen(function* () {
+  const args = yield* options;
+  if (!args) return yield* Console.log(help);
+
+  const { url, output, check } = args;
+  const source = yield* generateSource(url);
+  const current = yield* readOutput(output);
 
   if (current === source) return;
 
   if (check) {
     const reason = current === undefined ? "missing" : "stale";
-    throw new Error(`Generated file ${reason}: ${output}`);
+    return yield* new GeneratorError({ message: `Generated file ${reason}: ${output}` });
   }
 
   // Match the entire ownership line, including when the checkout uses CRLF.
   if (current !== undefined && current.split(/\r?\n/, 1)[0] !== source.split("\n", 1)[0]) {
-    throw new Error("Refusing to overwrite a hand-written file: " + output);
+    return yield* new GeneratorError({
+      message: "Refusing to overwrite a hand-written file: " + output,
+    });
   }
 
-  await replaceOutput(output, source);
-}
-
-main(process.argv.slice(2)).catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+  yield* replaceOutput(output, source);
 });
+
+const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, NodeStdio.layer);
+
+process.exitCode = await Effect.runPromise(
+  main.pipe(
+    Effect.scoped,
+    Effect.provide(platform),
+    Effect.as(0),
+    Effect.catch((error) => Console.error(error.message).pipe(Effect.as(1))),
+  ),
+);

@@ -181,6 +181,31 @@ const verifySnapshot = Effect.fn("fixture.verifySnapshot")(function* (
 });
 
 layer(platform)("Workspace policy", (it) => {
+  it.effect("workspace code uses Effect services for platform I/O", () =>
+    Effect.gen(function* () {
+      const rejected = yield* Effect.flip(
+        check({
+          "apps/site/build.mts": 'import { readFile } from "node:fs/promises";',
+          "packages/api/src/worker.ts": 'await import("child_process");',
+          "libs/tooling/sample.test.ts": 'const path = require("path");',
+          "scripts/setup.mjs": 'export * from "node:os";',
+          "entry.ts": 'import "node:assert";',
+        }),
+      );
+
+      for (const name of ["build.mts", "worker.ts", "sample.test.ts", "setup.mjs", "entry.ts"]) {
+        assert.include(rejected.message, name + ":1 imports ");
+      }
+
+      yield* check({
+        "apps/site/build.mts": 'import { FileSystem } from "effect/FileSystem";',
+        "packages/api/src/worker.ts": '// import "node:fs";',
+        "repos/vendor/test.ts": 'import "node:test";',
+        "libs/lib/dist/index.js": 'require("os");',
+      });
+    }),
+  );
+
   it.effect("workspace checks enforce privacy and report every internal runtime dependency", () =>
     Effect.gen(function* () {
       const result = check({

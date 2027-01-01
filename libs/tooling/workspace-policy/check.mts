@@ -3,7 +3,7 @@ import { FileSystem } from "effect/FileSystem";
 import * as S from "effect/Schema";
 
 import { run } from "../runtime.mts";
-import { checkConsumers } from "./imports.mts";
+import { checkImports } from "./imports.mts";
 
 const entries = S.optionalKey(S.Record(S.String, S.String));
 const Manifest = S.Struct({
@@ -68,10 +68,10 @@ const check = Effect.gen(function* () {
     errors.push(...validate(file.replaceAll("\\", "/"), manifest));
   }
 
-  errors.push(...(yield* checkConsumers(packages)));
+  errors.push(...(yield* checkImports(packages)));
   if (errors.length) throw new Error(errors.join("\n"));
 
-  console.log("Checked " + files.length + " workspace manifest(s) and consumer imports.");
+  console.log("Checked " + files.length + " workspace manifest(s) and workspace imports.");
 });
 
 await run(check);
