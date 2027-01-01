@@ -6,11 +6,17 @@ Keep each `package.json` script to one Nx command. Put commands, inputs and outp
 
 ## Effect diagnostics
 
-Open the workspace root in Cursor or VS Code. Enable the recommended TypeScript 7 extension and select the workspace SDK in `node_modules/@typescript/native/bin`.
+`pnpm install` patches `tsrs` for Nx and prepares the editor SDK, including the Windows launcher. In Cursor or VS Code, enable the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and select the workspace SDK at `node_modules/.cache/tsrs-sdk`. To repair it, run `pnpm run prepare` and restart the TypeScript server.
 
-`pnpm install` patches the editor SDK and `tsrs`. Check both `pnpm exec tsc --version` and `pnpm exec tsrs --version` for `+effect-tsgo`. If either is missing, run `pnpm run prepare` and restart the TypeScript server.
+Check one file for Effect diagnostics from the workspace root.
 
-Keep both compilers on [versions supported by the pinned Effect language service](https://github.com/Effect-TS/tsgo#supported-package-versions). Review unstable APIs individually. Run `pnpm exec nx run workspace-policy:test` to confirm both compilers catch discarded Effects.
+```sh
+pnpm exec nx run workspace-policy:diagnostics --file=packages/effect-schema-i18n/src/index.ts --outputStyle=static
+```
+
+The JSON report includes the detected Effect version. Errors and files without a configured plugin fail the task. Run the project type check for other TypeScript errors.
+
+Keep `tsrs` on a [supported version](https://github.com/Effect-TS/tsgo#supported-package-versions). The target uses the pinned Effect build’s internal JSON flag. Run `pnpm exec nx run workspace-policy:test` after upgrades. Review unstable APIs individually.
 
 ## Public API triage
 

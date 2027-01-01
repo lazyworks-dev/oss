@@ -4,7 +4,18 @@
   "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
   "targets": {
     "prepare": {
-      "command": "effect-tsgo patch --typescript --tsrs --no-oxlint",
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "effect-tsgo patch --no-typescript --tsrs --no-oxlint",
+          "node libs/tooling/workspace-policy/prepare-tsrs.mts"
+        ],
+        "parallel": false
+      },
+      "cache": false
+    },
+    "diagnostics": {
+      "command": "node libs/tooling/workspace-policy/diagnostics.mts",
       "cache": false
     },
     "check": {

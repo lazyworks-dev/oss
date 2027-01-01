@@ -31,7 +31,7 @@ interface CommandOptions {
   readonly input?: string;
 }
 
-export const command = Effect.fn("tooling.command")(function* (
+export const capture = Effect.fn("tooling.capture")(function* (
   executable: string,
   args: readonly string[],
   { cwd, env, input }: CommandOptions = {},
@@ -58,12 +58,24 @@ export const command = Effect.fn("tooling.command")(function* (
     { concurrency: "unbounded" },
   );
 
+  return { stdout, stderr, code };
+}, Effect.scoped);
+
+export const command = Effect.fn("tooling.command")(function* (
+  executable: string,
+  args: readonly string[],
+  options?: CommandOptions,
+) {
+  const { stdout, stderr, code } = yield* capture(executable, args, options);
+
   if (code !== 0) {
-    return yield* new CommandFailed({ message: `${executable} exited ${code}\n${stdout}\n${stderr}` });
+    return yield* new CommandFailed({
+      message: `${executable} exited ${code}\n${stdout}\n${stderr}`,
+    });
   }
 
   return stdout;
-}, Effect.scoped);
+});
 
 export function node(cwd: string, ...args: string[]) {
   return command(process.execPath, args, { cwd });

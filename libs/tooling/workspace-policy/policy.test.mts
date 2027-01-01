@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 
-import { command, run } from "../runtime.mts";
+import { capture, command, run } from "../runtime.mts";
 
 const workspace = Effect.fn("fixture.workspace")(function* (
   files: Record<string, string>,
@@ -25,34 +25,105 @@ const workspace = Effect.fn("fixture.workspace")(function* (
   return cwd;
 });
 
-for (const compiler of ["tsrs/bin/tsrs", "@typescript/native/bin/tsc"]) {
-  test(`${compiler} reports a discarded Effect`, async () => {
-    const check = Effect.gen(function* () {
-      const path = yield* Path;
-      const fixture = yield* workspace(
-        {
-          "tsconfig.json": JSON.stringify({
-            extends: path.resolve("tsconfig.json"),
-            files: ["worker.mts"],
-            include: [],
-          }),
-          "worker.mts": 'import { Effect } from "effect";\nEffect.log("started");',
-        },
-        path.resolve(".nx"),
-      );
+const workerFixture = Effect.fn("fixture.worker")(function* () {
+  const path = yield* Path;
+  const discarded = 'import { Effect } from "effect";\nEffect.log("started");';
 
-      return yield* command(process.execPath, [
-        path.resolve("node_modules", compiler),
-        "-p",
-        fixture,
-        "--pretty",
-        "false",
-      ]);
-    });
+  return yield* workspace(
+    {
+      "tsconfig.json": JSON.stringify({
+        extends: path.resolve("tsconfig.json"),
+        files: ["test worker.mts", "other.mts"],
+        include: [],
+      }),
+      "test worker.mts": discarded,
+      "other.mts": discarded,
+    },
+    path.resolve(".nx"),
+  );
+});
 
-    await assert.rejects(run(check), /worker\.mts.*TS377001.*floatingEffect/);
+test("tsrs reports a discarded Effect", async () => {
+  const check = Effect.gen(function* () {
+    const fixture = yield* workerFixture();
+    return yield* command(process.execPath, [
+      "node_modules/tsrs/bin/tsrs",
+      "-p",
+      fixture,
+      "--pretty",
+      "false",
+    ]);
   });
-}
+
+  await assert.rejects(run(check), /test worker\.mts.*TS377001.*floatingEffect/);
+});
+
+test("the configured editor runs the same patched tsrs as Nx", async () => {
+  await run(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem;
+      const path = yield* Path;
+      const settings = JSON.parse(yield* fs.readFileString(".vscode/settings.json"));
+      const binary = process.platform === "win32" ? "tsgo.exe" : "tsgo";
+      const editor = path.resolve(settings["js/ts.tsdk.path"], binary);
+
+      const version = yield* command(editor, ["--version"]);
+      const cli = yield* command(process.execPath, ["node_modules/tsrs/bin/tsrs", "--version"]);
+
+      assert.match(version, /\+effect-tsgo\..*\(tsrs /);
+      assert.equal(version, cli);
+    }),
+  );
+});
+
+test("diagnostics fails when a file has no Effect plugin", async () => {
+  const result = await run(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem;
+      const path = yield* Path;
+      const dir = yield* workerFixture();
+      const file = path.join(dir, "test worker.mts");
+
+      yield* fs.writeFileString(path.join(dir, "tsconfig.json"), '{"files":["test worker.mts"]}');
+      return yield* capture(process.execPath, [
+        path.join(import.meta.dirname, "diagnostics.mts"),
+        "--file",
+        file,
+      ]);
+    }),
+  );
+
+  assert.equal(result.code, 2);
+  assert.equal(JSON.parse(result.stdout).summary.filesWithoutPlugin, 1);
+  assert.match(result.stderr, /Check its tsconfig/);
+});
+
+test("diagnostics reports one file and clears after a fix", async () => {
+  const report = await run(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem;
+      const path = yield* Path;
+      const dir = yield* workerFixture();
+      const file = path.join(dir, "test worker.mts");
+      const cli = path.join(import.meta.dirname, "diagnostics.mts");
+
+      const before = yield* capture(process.execPath, [cli, "--file", file]);
+      assert.equal(before.code, 1);
+      assert.equal(JSON.parse(before.stdout).diagnostics[0].code, 377001);
+
+      yield* fs.writeFileString(
+        file,
+        'import { Effect } from "effect";\nexport const log = Effect.log("started");',
+      );
+      return JSON.parse(yield* command(process.execPath, [cli, "--file=" + file]));
+    }),
+  );
+
+  assert.deepEqual(report.diagnostics, []);
+  assert.equal(report.summary.filesChecked, 1);
+  assert.equal(report.summary.filesWithoutPlugin, 0);
+  assert.equal(report.files[0].detectedEffect, "v4");
+});
 
 function check(files: Record<string, string>) {
   return run(

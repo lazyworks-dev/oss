@@ -20,7 +20,6 @@
     "@effect/platform-node-shared": "4.2.3",
     "@effect/tsgo": "0.81.1",
     "@types/node": "24.19.5",
-    "@typescript/native": "npm:typescript@7.1.2",
     "effect": "4.2.3",
     "fallow": "4.1.0",
     "nx": "24.2.1",
