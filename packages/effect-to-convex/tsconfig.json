@@ -15,7 +15,19 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        "allowedUnstableApis": ["@effect/vitest#it"]
+        "allowedUnstableApis": [
+          "@effect/platform-node-shared/NodeChildProcessSpawner#layer",
+          "@effect/platform-node-shared/NodeFileSystem#layer",
+          "@effect/platform-node-shared/NodePath#layer",
+          "@effect/platform-node-shared/NodeStdio#layer",
+          "@effect/vitest#it",
+          "@effect/vitest#layer",
+          "effect/FileSystem#FileSystem",
+          "effect/Path#Path",
+          "effect/process/ChildProcess#make",
+          "effect/process/ChildProcessSpawner#ChildProcessSpawner",
+          "effect/Stdio#Stdio"
+        ]
       }
     ]
   },

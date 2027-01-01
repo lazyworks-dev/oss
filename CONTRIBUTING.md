@@ -33,7 +33,7 @@ Test through the same interfaces consumers use. A rewrite that preserves behavio
 - Import libraries by package name or exported subpath. Use the declared command for CLIs.
 - Exercise success, failure and edge cases. Assert public types, results, errors and observable effects.
 - Keep helpers private. Reach them through the behavior they support.
-- Run `pnpm check` to catch private imports in tests, fixtures and examples. Check package contents separately at release time.
+- Use Effect Platform for I/O and `@effect/vitest` for tests. `pnpm check` rejects direct Node built-ins in workspace code and private imports in tests, fixtures and examples. Check package contents separately at release time.
 - Return Effect programs directly from `it.effect` so the runner manages their scope. Use `it` for synchronous and Promise-based APIs.
 - Match `@effect/vitest` to the Effect version under test, including in compatibility runs.
 
