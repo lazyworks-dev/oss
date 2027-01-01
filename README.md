@@ -13,7 +13,7 @@ pnpm test
 pnpm exec nx show projects
 ```
 
-Nx uses [tsrs](https://oxc.rs/docs/guide/usage/typechecker) for type checks and type-aware linting. Packed consumers use unpatched TypeScript. [Enable Effect diagnostics in your editor](CONTRIBUTING.md#effect-diagnostics).
+Nx uses [tsrs](https://oxc.rs/docs/guide/usage/typechecker) for type checks and type-aware linting. Schema library consumers test against unpatched TypeScript. [Enable Effect diagnostics in your editor](CONTRIBUTING.md#effect-diagnostics).
 
 Use `pnpm quality` for a fast complexity check. See [Contributing](CONTRIBUTING.md#black-box-testing) for black-box testing, spacing and Bun support.
 
@@ -27,18 +27,19 @@ npx --yes skills@1.13.1 install --frozen-lockfile --agent codex cursor
 
 Review third-party instructions and scripts before use. The installed files in `.agents/skills/` stay local and are excluded from Nx. Builds and tests do not require them.
 
-## Libraries
+## Packages
 
 | Package | Purpose |
 | --- | --- |
 | [effect-to-convex](packages/effect-to-convex/) | Derive native Convex validators, validate [server functions](packages/effect-to-convex/README.md#keep-wire-values-in-convex) and convert wire values with [React hooks](packages/effect-to-convex/README.md#react-hooks). |
 | [effect-schema-i18n](packages/effect-schema-i18n/) | Localize Effect Schema errors in forms and server responses with [optional catalogs](packages/effect-schema-i18n/README.md#locales) and a [React adapter](packages/effect-schema-i18n/README.md#react). |
+| [nx-effect](packages/nx-effect/) | Configure tsrs and check Effect diagnostics in Nx and the editor. |
 
-Install the stable packages with npm's default `latest` tag. Run `pnpm build` for both, or `pnpm exec nx test @lazyworks-dev/effect-schema-i18n` for one project. Each package README covers examples and isolated npm consumer checks.
+The two schema libraries use `latest`. Try the Nx plugin with `pnpm exec nx add @lazyworks-dev/nx-effect@next`. Run `pnpm build` for all packages, or `pnpm exec nx test @lazyworks-dev/nx-effect` for one project.
 
 ## Preparing a release
 
-Use the manual **Package compatibility** workflow for both libraries before tagging a release. It runs the full packed consumer matrices, native Convex smoke test and ESM package checks. It has read-only permissions and does not publish. See [the release checklist](RELEASING.md).
+Use the manual **Package compatibility** workflow before tagging a release. It checks the schema library matrices, native Convex backend and packed Nx plugin on Linux and Windows. It has read-only permissions and does not publish. See [the release checklist](RELEASING.md).
 
 ## Project layout
 

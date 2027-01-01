@@ -1,9 +1,11 @@
+import type { ExecutorContext } from "@nx/devkit";
 import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
 import * as Option from "effect/Option";
 import { Path } from "effect/Path";
 
-import { run } from "../runtime.mts";
+import { compiler, verifyVersions } from "../../internal/compiler.js";
+import { command, execute } from "../../internal/runtime.js";
 
 const installed = Effect.fn("tsrs.installed")(function* (source: string, destination: string) {
   const fs = yield* FileSystem;
@@ -44,24 +46,30 @@ const install = Effect.fn("tsrs.install")(function* (source: string, destination
   );
 });
 
-const prepare = Effect.gen(function* () {
+const installSdk = Effect.fn("nx-effect.installSdk")(function* (root: string, sdk: string) {
   const fs = yield* FileSystem;
   const path = yield* Path;
-  const sdk = path.resolve("node_modules/.cache/tsrs-sdk");
 
   yield* fs.makeDirectory(sdk, { recursive: true });
 
   if (process.platform !== "win32") {
     const launcher = path.join(sdk, "tsgo");
-    if (!(yield* fs.exists(launcher))) yield* fs.symlink("../../tsrs/tsdk/tsgo", launcher);
+    const target = "../../tsrs/tsdk/tsgo";
+    const existing = yield* fs.readLink(launcher).pipe(Effect.option);
+
+    if (Option.contains(existing, target)) return;
+    if (Option.isSome(existing) || (yield* fs.exists(launcher))) yield* fs.remove(launcher);
+    yield* fs.symlink(target, launcher);
     return;
   }
 
   // Resolve the compiler's optional dependency from its real pnpm location.
-  const compiler = yield* fs.realPath("node_modules/tsrs");
+  const packageRoot = yield* fs.realPath(path.join(root, "node_modules/tsrs"));
   const platform = path.join("@tsrs", "win32-" + process.arch);
-  const nested = path.join(compiler, "node_modules", platform);
-  const source = (yield* fs.exists(nested)) ? nested : path.join(path.dirname(compiler), platform);
+  const nested = path.join(packageRoot, "node_modules", platform);
+  const source = (yield* fs.exists(nested))
+    ? nested
+    : path.join(path.dirname(packageRoot), platform);
 
   for (const name of yield* fs.readDirectory(source)) {
     if (name.startsWith("lib.") && name.endsWith(".d.ts")) {
@@ -73,4 +81,19 @@ const prepare = Effect.gen(function* () {
   yield* install(path.join(source, "tsrs.exe"), path.join(sdk, "tsgo.exe"));
 });
 
-await run(prepare);
+const prepare = Effect.fn("nx-effect.prepare")(function* (root: string) {
+  const tools = yield* compiler(root);
+  yield* command(
+    process.execPath,
+    [tools.patcher, "patch", "--no-typescript", "--tsrs", "--no-oxlint"],
+    root,
+  );
+
+  yield* installSdk(root, tools.directory);
+  console.log(yield* verifyVersions(tools));
+  return true;
+});
+
+export default function run(_options: unknown, context: ExecutorContext) {
+  return execute(prepare(context.root));
+}

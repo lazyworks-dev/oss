@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Package selection
+        description: Select one package or both schema libraries
         required: true
         type: choice
-        options: [effect-schema-i18n, effect-to-convex, both]
+        options: [effect-schema-i18n, effect-to-convex, nx-effect, both]
       version:
         description: Exact version (X.Y.Z-rc.N for next or X.Y.Z for latest)
         required: true
@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           case "$SELECTION" in
             both) packages=(effect-schema-i18n effect-to-convex) ;;
-            effect-schema-i18n|effect-to-convex) packages=("$SELECTION") ;;
+            effect-schema-i18n|effect-to-convex|nx-effect) packages=("$SELECTION") ;;
             *) exit 1 ;;
           esac
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]

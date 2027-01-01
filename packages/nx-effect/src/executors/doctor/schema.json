@@ -1,0 +1,8 @@
+{
+  "title": "Verify the compiler and editor detect a discarded Effect.",
+  "type": "object",
+  "version": 2,
+  "outputCapture": "direct-nodejs",
+  "properties": {},
+  "additionalProperties": false
+}

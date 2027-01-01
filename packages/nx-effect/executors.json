@@ -1,0 +1,19 @@
+{
+  "executors": {
+    "prepare": {
+      "implementation": "./dist/executors/prepare/prepare.js",
+      "schema": "./src/executors/prepare/schema.json",
+      "description": "Patch the workspace tsrs compiler and prepare the editor SDK."
+    },
+    "diagnostics": {
+      "implementation": "./dist/executors/diagnostics/diagnostics.js",
+      "schema": "./src/executors/diagnostics/schema.json",
+      "description": "Report Effect diagnostics for one workspace file."
+    },
+    "doctor": {
+      "implementation": "./dist/executors/doctor/doctor.js",
+      "schema": "./src/executors/doctor/schema.json",
+      "description": "Verify the compiler and editor detect a discarded Effect."
+    }
+  }
+}

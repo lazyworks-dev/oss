@@ -4,23 +4,23 @@
   "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
   "targets": {
     "prepare": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "effect-tsgo patch --no-typescript --tsrs --no-oxlint",
-          "node libs/tooling/workspace-policy/prepare-tsrs.mts"
-        ],
-        "parallel": false
-      },
-      "cache": false
+      "executor": "@lazyworks-dev/nx-effect:prepare",
+      "cache": false,
+      "dependsOn": [{ "projects": ["@lazyworks-dev/nx-effect"], "target": "build" }]
+    },
+    "doctor": {
+      "executor": "@lazyworks-dev/nx-effect:doctor",
+      "cache": false,
+      "dependsOn": [{ "projects": ["@lazyworks-dev/nx-effect"], "target": "build" }]
     },
     "diagnostics": {
-      "command": "node libs/tooling/workspace-policy/diagnostics.mts",
-      "cache": false
+      "executor": "@lazyworks-dev/nx-effect:diagnostics",
+      "cache": false,
+      "dependsOn": [{ "projects": ["@lazyworks-dev/nx-effect"], "target": "build" }]
     },
     "check": {
       "executor": "nx:noop",
-      "dependsOn": ["lint", "complexity", "check-manifests", "check-tools"]
+      "dependsOn": ["doctor", "lint", "complexity", "check-manifests", "check-tools"]
     },
     "check-manifests": {
       "command": "node libs/tooling/workspace-policy/check.mts",

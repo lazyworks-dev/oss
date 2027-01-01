@@ -1,0 +1,9 @@
+{
+  "generators": {
+    "init": {
+      "factory": "./dist/generators/init/init.js",
+      "schema": "./src/generators/init/schema.json",
+      "description": "Configure Effect and tsrs for Nx and the TypeScript 7 editor."
+    }
+  }
+}

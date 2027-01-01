@@ -6,17 +6,18 @@ Keep each `package.json` script to one Nx command. Put commands, inputs and outp
 
 ## Effect diagnostics
 
-`pnpm install` patches `tsrs` for Nx and prepares the editor SDK, including the Windows launcher. In Cursor or VS Code, enable the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and select the workspace SDK at `node_modules/.cache/tsrs-sdk`. To repair it, run `pnpm run prepare` and restart the TypeScript server.
+`pnpm install` builds the [local plugin](packages/nx-effect/), patches `tsrs` and prepares the editor SDK. In Cursor or VS Code, enable the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and select the workspace SDK at `node_modules/.cache/tsrs-sdk`. To repair it, run `pnpm run prepare` and restart the TypeScript server.
 
-Check one file for Effect diagnostics from the workspace root.
+Verify the CLI and editor SDK, then check one file from the workspace root.
 
 ```sh
+pnpm exec nx run workspace-policy:doctor
 pnpm exec nx run workspace-policy:diagnostics --file=packages/effect-schema-i18n/src/index.ts --outputStyle=static
 ```
 
 The JSON report includes the detected Effect version. Errors and files without a configured plugin fail the task. Run the project type check for other TypeScript errors.
 
-Keep `tsrs` on a [supported version](https://github.com/Effect-TS/tsgo#supported-package-versions). The target uses the pinned Effect build’s internal JSON flag. Run `pnpm exec nx run workspace-policy:test` after upgrades. Review unstable APIs individually.
+After compiler upgrades, run `pnpm exec nx run @lazyworks-dev/nx-effect:test-packed` and review new unstable APIs.
 
 ## Public API triage
 
@@ -73,7 +74,7 @@ If changes landed only on an intermediate branch, preserve it and check for an e
 
 Start with a failing behavior test. Follow [workspace setup](README.md#getting-started).
 
-Run `pnpm test:packed` for API, README or transport changes. It checks both installed packages in isolation, including the Convex to TanStack Form flow.
+Run `pnpm test:packed` for API, README or transport changes. It checks isolated installs of the Nx plugin and both libraries, including the Convex to TanStack Form flow.
 
 Keep each README test in a `ts test/readme.test.ts` fence so the packed consumer can extract, typecheck and run it.
 

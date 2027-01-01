@@ -1,0 +1,16 @@
+{
+  "title": "Set up Effect",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Add targets to an existing Nx project instead of creating tools/effect."
+    },
+    "skipInstall": {
+      "type": "boolean",
+      "default": false,
+      "description": "Write configuration without running the package manager."
+    }
+  },
+  "additionalProperties": false
+}
