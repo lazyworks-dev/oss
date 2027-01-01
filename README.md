@@ -13,6 +13,8 @@ pnpm test
 pnpm exec nx show projects
 ```
 
+`pnpm exec tsc` runs native TypeScript 7. The [TypeScript 6 compatibility package](https://nx.dev/docs/kb/typescript-7) supplies the API for import checks and README export checks.
+
 Use `pnpm quality` for a fast complexity check. See [Contributing](CONTRIBUTING.md#black-box-testing) for black-box testing, spacing and Bun support.
 
 ## Optional agent skills
