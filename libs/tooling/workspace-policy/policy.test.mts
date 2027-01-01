@@ -59,6 +59,29 @@ test("workspace checks enforce privacy and report every internal runtime depende
   });
 });
 
+test("workspace scripts delegate each command to Nx", async () => {
+  await check({
+    "package.json": '{"private":true,"scripts":{"nx":"nx","test":"nx run-many -t test"}}',
+    "packages/api/package.json": '{"scripts":{"prepack":"nx run @demo/api:build"}}',
+    "repos/vendor/package.json": '{"scripts":{"build":"tsc"}}',
+  });
+
+  const result = check({
+    "package.json": '{"private":true,"scripts":{"prepare":"node prepare.mjs"}}',
+    "apps/site/package.json": '{"private":true,"scripts":{"dev":"nx serve site && npm test"}}',
+    "libs/ui/package.json": '{"private":true,"scripts":{"lint":"npx nx lint ui"}}',
+    "packages/api/package.json": '{"scripts":{"build":"nx build api | cat"}}',
+  });
+
+  await assert.rejects(result, (error: Error) => {
+    for (const name of ["prepare", "dev", "lint", "build"]) {
+      assert.ok(error.message.includes("scripts." + name), name);
+    }
+
+    return true;
+  });
+});
+
 test("consumers can use public packages, exported subpaths, fixtures and examples", async () => {
   const result = await check({
     "packages/api/package.json": JSON.stringify({

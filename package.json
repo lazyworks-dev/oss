@@ -8,12 +8,12 @@
   "scripts": {
     "check": "nx run-many -t check",
     "test": "nx run-many -t test",
-    "quality": "oxlint -c .oxlintrc.json --deny-warnings packages libs/tooling && fallow health --complexity --only-rules high-cognitive-complexity --fail-on-findings --fail-on-parse-error",
-    "effect:sync": "node libs/tooling/workspace-policy/effect.mts --sync",
-    "effect:check": "node libs/tooling/workspace-policy/effect.mts",
     "build": "nx run-many -t build",
-    "test:bun": "nx run-many -t test-bun && npm run test:packed -- --bun",
-    "test:packed": "node libs/tooling/packed-consumer/run.mts"
+    "quality": "nx run-many -t lint,complexity",
+    "effect:sync": "nx run workspace-policy:effect-sync",
+    "effect:check": "nx run workspace-policy:effect-check",
+    "test:bun": "nx run-many -t test-bun",
+    "test:packed": "nx run packed-consumer:test-packed"
   },
   "devDependencies": {
     "@effect/platform-node-shared": "4.2.3",

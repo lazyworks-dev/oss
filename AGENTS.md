@@ -5,7 +5,7 @@
 - Keep `repos/` searchable. Exclude it from project discovery, builds, checks and test execution. Keep dependency scanning enabled for workspace code. Omit upstream manifests, lockfiles and workflows from the snapshot.
 - Fix vulnerabilities in our code and direct dependencies. Prefer upgrades, then a scoped pnpm patch if necessary. Report transitive peer findings separately.
 - Use [black-box tests](CONTRIBUTING.md#black-box-testing). Exercise only public interfaces and observable behavior.
-- Run `pnpm check` and `pnpm test` before submitting changes.
+- Follow [Nx tasks](CONTRIBUTING.md#nx-tasks). Run `pnpm check` and `pnpm test` before submitting changes.
 - For [public API triage](CONTRIBUTING.md#public-api-triage) and [documentation review](CONTRIBUTING.md#documentation-review), use the contributor criteria.
 
 ## GitHub and skills

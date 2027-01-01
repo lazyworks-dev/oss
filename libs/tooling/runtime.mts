@@ -4,7 +4,7 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import * as Effect from "effect/Effect";
 import type { FileSystem } from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import type { Path } from "effect/Path";
+import { Path } from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import type { Scope } from "effect/Scope";
@@ -64,9 +64,16 @@ export function node(cwd: string, ...args: string[]) {
   return command(process.execPath, args, { cwd });
 }
 
-export function npm(cwd: string, ...args: string[]) {
-  const cli = process.env.npm_execpath;
-  if (!cli) throw new Error("Run this task through npm run.");
+export const npm = Effect.fn("tooling.npm")(function* (cwd: string, ...args: string[]) {
+  const path = yield* Path;
+  const runner = process.env.npm_execpath;
 
-  return node(cwd, cli, ...args);
-}
+  // npm_execpath names the parent runner, which can be pnpm's native executable.
+  if (runner && path.basename(runner) === "npm-cli.js") return yield* node(cwd, runner, ...args);
+  if (process.platform !== "win32") return yield* command("npm", args, { cwd });
+
+  // Run Node's bundled CLI directly. Windows npm.cmd would require a shell.
+  const cli = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+
+  return yield* node(cwd, cli, ...args);
+});

@@ -30,21 +30,7 @@
     "effect-to-convex": "./dist/cli.js"
   },
   "scripts": {
-    "build": "tsdown",
-    "typecheck": "npm run build && oxlint -c ../../.oxlintrc.json --type-aware --type-check --deny-warnings src test examples tsdown.config.ts",
-    "test-bun": "bun --no-install run --bun vitest run test",
-    "test": "npm run build && vitest run test --coverage --coverage.include=dist/*.js",
-    "example": "npm run build && node examples/run.ts",
-    "check": "npm run lint && npm run format:check && npm run typecheck",
-    "format": "oxfmt --config ../../.oxfmtrc.json --write src test examples scripts tsdown.config.ts",
-    "prepack": "npm run build -- --logLevel warn",
-    "consumer": "npm run consumer:packed",
-    "bench": "npm run build && node scripts/bench.mts",
-    "lint": "oxlint -c ../../.oxlintrc.json --deny-warnings src test examples scripts tsdown.config.ts",
-    "format:check": "oxfmt --config ../../.oxfmtrc.json --check src test examples scripts tsdown.config.ts",
-    "consumer:packed": "node scripts/consumer.mts",
-    "matrix:all": "npm run consumer:packed -- --all",
-    "test:native": "node scripts/native.mts"
+    "prepack": "nx run @lazyworks-dev/effect-to-convex:build"
   },
   "peerDependencies": {
     "convex": ">=1.51.2 <1.53.0",
@@ -82,18 +68,6 @@
     "type": "git",
     "url": "git+https://github.com/lazyworks-dev/oss.git",
     "directory": "packages/effect-to-convex"
-  },
-  "nx": {
-    "targets": {
-      "test-bun": {
-        "dependsOn": ["build"]
-      },
-      "build": {
-        "outputs": [
-          "{projectRoot}/dist"
-        ]
-      }
-    }
   },
   "license": "Apache-2.0",
   "author": "Carlos (luchillo17)",
