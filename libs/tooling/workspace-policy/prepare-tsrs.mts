@@ -1,57 +1,76 @@
-import {
-  constants,
-  copyFileSync,
-  existsSync,
-  linkSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  symlinkSync,
-  unlinkSync,
-} from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import * as Effect from "effect/Effect";
+import { FileSystem } from "effect/FileSystem";
+import * as Option from "effect/Option";
+import { Path } from "effect/Path";
 
-const sdk = resolve("node_modules/.cache/tsrs-sdk");
-mkdirSync(sdk, { recursive: true });
+import { run } from "../runtime.mts";
 
-if (process.platform === "win32") {
-  // The packaged tsgo.exe is a separate, unpatched copy of tsrs.exe.
-  const fromTsrs = createRequire(import.meta.resolve("tsrs/package.json"));
-  const pkg = fromTsrs.resolve(`@tsrs/win32-${process.arch}/package.json`);
-  const source = dirname(pkg);
+const installed = Effect.fn("tsrs.installed")(function* (source: string, destination: string) {
+  const fs = yield* FileSystem;
+  const current = yield* fs.stat(source);
+  const prior = yield* fs.stat(destination);
 
-  for (const file of readdirSync(source)) {
-    if (file.startsWith("lib.") && file.endsWith(".d.ts")) {
-      install(join(source, file), join(sdk, file));
+  if (
+    current.dev === prior.dev &&
+    Option.isSome(current.ino) &&
+    Option.contains(prior.ino, current.ino.value)
+  ) {
+    return true;
+  }
+
+  // A copied launcher can be locked while the editor is running.
+  if (current.size !== prior.size) return false;
+
+  const bytes = yield* fs.readFile(source);
+  const copy = yield* fs.readFile(destination);
+
+  return bytes.every((byte, index) => byte === copy[index]);
+});
+
+const install = Effect.fn("tsrs.install")(function* (source: string, destination: string) {
+  const fs = yield* FileSystem;
+
+  if (yield* fs.exists(destination)) {
+    if (yield* installed(source, destination)) return;
+    yield* fs.remove(destination);
+  }
+
+  // Stores on another volume cannot share hard links.
+  yield* fs.link(source, destination).pipe(
+    Effect.catchIf(
+      (error) => error.reason._tag === "Unknown" || error.reason._tag === "PermissionDenied",
+      () => fs.copy(source, destination, { overwrite: false }),
+    ),
+  );
+});
+
+const prepare = Effect.gen(function* () {
+  const fs = yield* FileSystem;
+  const path = yield* Path;
+  const sdk = path.resolve("node_modules/.cache/tsrs-sdk");
+
+  yield* fs.makeDirectory(sdk, { recursive: true });
+
+  if (process.platform !== "win32") {
+    const launcher = path.join(sdk, "tsgo");
+    if (!(yield* fs.exists(launcher))) yield* fs.symlink("../../tsrs/tsdk/tsgo", launcher);
+    return;
+  }
+
+  // Resolve the compiler's optional dependency from its real pnpm location.
+  const compiler = yield* fs.realPath("node_modules/tsrs");
+  const platform = path.join("@tsrs", "win32-" + process.arch);
+  const nested = path.join(compiler, "node_modules", platform);
+  const source = (yield* fs.exists(nested)) ? nested : path.join(path.dirname(compiler), platform);
+
+  for (const name of yield* fs.readDirectory(source)) {
+    if (name.startsWith("lib.") && name.endsWith(".d.ts")) {
+      yield* install(path.join(source, name), path.join(sdk, name));
     }
   }
 
-  install(join(source, "tsrs.exe"), join(sdk, "tsgo.exe"));
-} else {
-  const launcher = join(sdk, "tsgo");
-  if (!existsSync(launcher)) symlinkSync("../../tsrs/tsdk/tsgo", launcher);
-}
+  // The packaged tsgo.exe is a separate, unpatched copy of tsrs.exe.
+  yield* install(path.join(source, "tsrs.exe"), path.join(sdk, "tsgo.exe"));
+});
 
-function install(source: string, destination: string) {
-  const prior = statSync(destination, { bigint: true, throwIfNoEntry: false });
-
-  if (prior) {
-    const current = statSync(source, { bigint: true });
-    if (current.dev === prior.dev && current.ino === prior.ino) return;
-
-    // A copied launcher can be locked while the editor is running.
-    if (current.size === prior.size && readFileSync(source).equals(readFileSync(destination)))
-      return;
-
-    unlinkSync(destination);
-  }
-
-  try {
-    linkSync(source, destination);
-  } catch {
-    // A pnpm store on another volume cannot share hard links.
-    copyFileSync(source, destination, constants.COPYFILE_EXCL);
-  }
-}
+await run(prepare);

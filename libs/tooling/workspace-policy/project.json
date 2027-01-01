@@ -42,11 +42,11 @@
       "cache": false
     },
     "test": {
-      "command": "node --test \"libs/tooling/**/*.test.mts\"",
+      "command": "vitest run --dir libs/tooling --testTimeout=30000",
       "cache": false
     },
     "test-bun": {
-      "command": "bun test --no-install ./libs/tooling/",
+      "command": "bun --no-install run --bun vitest run --dir libs/tooling --testTimeout=30000",
       "cache": false,
       "options": {
         "cwd": "."

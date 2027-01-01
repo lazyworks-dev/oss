@@ -1,12 +1,34 @@
-import { parseArgs } from "node:util";
-
+import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
+import * as S from "effect/Schema";
+import { Stdio } from "effect/Stdio";
 
 import { capture, CheckFailed, run } from "../runtime.mts";
 
-const diagnose = Effect.fn("tooling.diagnose")(function* (input: string) {
+const decodeReport = S.decodeUnknownEffect(S.fromJsonString(S.Json));
+const checkedOneFile = S.is(
+  S.Struct({
+    summary: S.Struct({ filesChecked: S.Literal(1), filesWithoutPlugin: S.Literal(0) }),
+  }),
+);
+
+const workspaceFile = Effect.gen(function* () {
+  const stdio = yield* Stdio;
+  const args = yield* stdio.args;
+  const [flag, value] = args;
+  const input =
+    args.length === 2 && flag === "--file"
+      ? value
+      : args.length === 1 && flag?.startsWith("--file=")
+        ? flag.slice("--file=".length)
+        : undefined;
+
+  if (!input || input.startsWith("--")) {
+    return yield* new CheckFailed({ message: "Pass one workspace file with --file=<path>." });
+  }
+
   const fs = yield* FileSystem;
   const path = yield* Path;
   const cwd = yield* fs.realPath(".");
@@ -15,7 +37,8 @@ const diagnose = Effect.fn("tooling.diagnose")(function* (input: string) {
 
   if (
     path.isAbsolute(local) ||
-    /^(?:\.\.|repos|node_modules)(?:[\\/]|$)/i.test(local) ||
+    /^(?:\.\.|repos)(?:[\\/]|$)/i.test(local) ||
+    /(?:^|[\\/])node_modules(?:[\\/]|$)/i.test(local) ||
     (yield* fs.stat(file)).type !== "File"
   ) {
     return yield* new CheckFailed({
@@ -23,40 +46,38 @@ const diagnose = Effect.fn("tooling.diagnose")(function* (input: string) {
     });
   }
 
+  return { cwd, file };
+});
+
+const diagnose = Effect.gen(function* () {
+  const path = yield* Path;
+  const { cwd, file } = yield* workspaceFile;
+
   // Effect's public diagnostics command still requires TypeScript-Go.
   const binary = process.platform === "win32" ? "tsgo.exe" : "tsgo";
   const request = { cwd, file, format: "json", listFiles: true };
+  const { stdout, stderr, code } = yield* capture(
+    path.resolve("node_modules/.cache/tsrs-sdk", binary),
+    ["--effect-cli-diagnostics", JSON.stringify(request)],
+  );
 
-  return yield* capture(path.resolve("node_modules/.cache/tsrs-sdk", binary), [
-    "--effect-cli-diagnostics",
-    JSON.stringify(request),
-  ]);
+  if (stderr) yield* Console.error(stderr.trimEnd());
+  if (!stdout.trim()) {
+    return yield* new CheckFailed({ message: "No tsrs report. Run pnpm run prepare and retry." });
+  }
+
+  const report = yield* decodeReport(stdout);
+  yield* Console.log(JSON.stringify(report));
+
+  if (!checkedOneFile(report)) {
+    return yield* new CheckFailed({
+      message: "No Effect diagnostics for this file. Check its tsconfig and the Effect plugin.",
+    });
+  }
+
+  return code;
 });
 
-try {
-  const { values } = parseArgs({
-    options: { file: { type: "string", multiple: true } },
-  });
-
-  if (values.file?.length !== 1 || !values.file[0]) {
-    throw new Error("Pass one workspace file with --file=<path>.");
-  }
-
-  const { stdout, stderr, code: status } = await run(diagnose(values.file[0]));
-  if (stderr) process.stderr.write(stderr);
-  if (!stdout.trim()) throw new Error("No tsrs report. Run pnpm run prepare and retry.");
-
-  const report = JSON.parse(stdout);
-  console.log(JSON.stringify(report));
-
-  if (report.summary?.filesChecked !== 1 || report.summary.filesWithoutPlugin !== 0) {
-    throw new Error(
-      "No Effect diagnostics for this file. Check its tsconfig and the Effect plugin.",
-    );
-  }
-
-  process.exitCode = status;
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 2;
-}
+process.exitCode = await run(
+  diagnose.pipe(Effect.catch((error) => Console.error(error.message).pipe(Effect.as(2)))),
+);

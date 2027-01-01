@@ -1,6 +1,7 @@
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
+import * as NodeStdio from "@effect/platform-node-shared/NodeStdio";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type { FileSystem } from "effect/FileSystem";
@@ -9,13 +10,14 @@ import { Path } from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import type { Scope } from "effect/Scope";
+import type { Stdio } from "effect/Stdio";
 import * as Stream from "effect/Stream";
 
-const platform = NodeChildProcessSpawner.layer.pipe(
-  Layer.provideMerge(Layer.merge(NodeFileSystem.layer, NodePath.layer)),
+export const platform = NodeChildProcessSpawner.layer.pipe(
+  Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, NodeStdio.layer)),
 );
 
-type Services = FileSystem | Path | ChildProcessSpawner | Scope;
+type Services = FileSystem | Path | ChildProcessSpawner | Stdio | Scope;
 
 export class CheckFailed extends Data.TaggedError("CheckFailed")<{ readonly message: string }> {}
 
