@@ -3,6 +3,9 @@ packages:
   - 'libs/**'
   - 'packages/**'
   - '!repos/**'
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@lazyworks-dev/*'
 allowBuilds:
   nx: false
   esbuild: false
