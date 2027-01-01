@@ -13,7 +13,7 @@ import {
   validators,
   verifyPeer,
 } from "../../../libs/tooling/consumers.mts";
-import { node, run } from "../../../libs/tooling/runtime.mts";
+import { CheckFailed, node, run } from "../../../libs/tooling/runtime.mts";
 
 const fixtures = [
   "tsconfig.json",
@@ -119,13 +119,15 @@ const main = Effect.gen(function* () {
     ? yield* effectVersions()
     : ["4.0.0", "4.1.7", "4.2.1", pinned];
 
-  if (!effects.includes(pinned)) throw new Error("Missing pinned Effect version");
+  if (!effects.includes(pinned)) {
+    return yield* new CheckFailed({ message: "Missing pinned Effect version" });
+  }
 
   yield* fs.makeDirectory("artifacts", { recursive: true });
   const { tarball, files } = yield* pack(".", "artifacts");
 
   for (const name of ["dist/codegen.d.ts", "dist/cli.js"]) {
-    if (!files.includes(name)) throw new Error("Missing " + name);
+    if (!files.includes(name)) return yield* new CheckFailed({ message: "Missing " + name });
   }
 
   const cases = [...new Set(effects)].flatMap((effect) =>
@@ -155,7 +157,9 @@ const main = Effect.gen(function* () {
     yield* verifyPeer(dir, pkg.name, "convex", convex);
 
     if (yield* fs.exists(path.join(dir, "node_modules/react/package.json"))) {
-      throw new Error("Core and server installs must work without React");
+      return yield* new CheckFailed({
+        message: "Core and server installs must work without React",
+      });
     }
 
     yield* copy(dir, fixtures);

@@ -3,6 +3,7 @@ import { effectToConvexFields } from "@lazyworks-dev/effect-to-convex";
 import { withSchemas } from "@lazyworks-dev/effect-to-convex/server";
 import { defineTestApp } from "convex-test";
 import { defineSchema, defineTable } from "convex/server";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
@@ -95,6 +96,8 @@ it("a failed result check aborts a write before it becomes visible", async () =>
 });
 
 it("Effect mutations commit successful outcomes and roll back failures", async () => {
+  class MappedFailure extends Data.TaggedError("MappedFailure")<{ message: string }> {}
+
   const app = defineTestApp({
     schema: defineSchema({ events: defineTable(effectToConvexFields(Event)) }),
   });
@@ -106,7 +109,7 @@ it("Effect mutations commit successful outcomes and roll back failures", async (
       runs++;
 
       return Effect.runPromise(
-        Effect.catch(program, () => Effect.fail(new Error("Mapped failure"))),
+        Effect.mapError(program, () => new MappedFailure({ message: "Mapped failure" })),
       );
     },
   });

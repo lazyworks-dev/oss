@@ -3,6 +3,21 @@
   "projectType": "library",
   "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
   "targets": {
+    "prepare": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "effect-tsgo patch --no-typescript --tsrs --no-oxlint",
+          "node libs/tooling/workspace-policy/prepare-tsrs.mts"
+        ],
+        "parallel": false
+      },
+      "cache": false
+    },
+    "diagnostics": {
+      "command": "node libs/tooling/workspace-policy/diagnostics.mts",
+      "cache": false
+    },
     "check": {
       "executor": "nx:noop",
       "dependsOn": ["lint", "complexity", "check-manifests", "check-tools"]
@@ -12,7 +27,7 @@
       "cache": false
     },
     "check-tools": {
-      "command": "tsrs -p tsconfig.tooling.json",
+      "command": "tsrs -p tsconfig.json",
       "cache": false
     },
     "lint": {
@@ -27,11 +42,11 @@
       "cache": false
     },
     "test": {
-      "command": "node --test \"libs/tooling/**/*.test.mts\"",
+      "command": "vitest run --dir libs/tooling --testTimeout=30000",
       "cache": false
     },
     "test-bun": {
-      "command": "bun test --no-install ./libs/tooling/",
+      "command": "bun --no-install run --bun vitest run --dir libs/tooling --testTimeout=30000",
       "cache": false,
       "options": {
         "cwd": "."

@@ -3,7 +3,7 @@ import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 import * as S from "effect/Schema";
 
-import { command, run } from "../runtime.mts";
+import { CheckFailed, command, run } from "../runtime.mts";
 
 const repo = "https://github.com/Effect-TS/effect.git";
 const dest = "repos/effect";
@@ -127,14 +127,17 @@ const main = Effect.gen(function* () {
   const path = yield* Path;
   const root = path.resolve(".");
   const sync = process.argv[2] === "--sync";
+
   if (sync && root !== path.resolve(import.meta.dirname, "../../..")) {
-    throw new Error("Run effect:sync from the workspace root.");
+    return yield* new CheckFailed({ message: "Run effect:sync from the workspace root." });
   }
 
   const lock = parsePin(yield* fs.readFileString(path.join(root, pin)));
 
   if (!/^4\.\d+\.\d+$/.test(lock.version) || !/^[0-9a-f]{40}$/.test(lock.commit)) {
-    throw new Error("Use an exact stable Effect 4 version and full Git commit.");
+    return yield* new CheckFailed({
+      message: "Use an exact stable Effect 4 version and full Git commit.",
+    });
   }
 
   const current = sync ? yield* refresh(root, lock) : lock;

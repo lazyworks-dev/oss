@@ -4,6 +4,20 @@
 
 Keep each `package.json` script to one Nx command. Put commands, inputs and outputs in the owning project’s `project.json`. Use `dependsOn` for prerequisites and `nx.json` for shared defaults. Keep tasks that change external state uncached.
 
+## Effect diagnostics
+
+`pnpm install` patches `tsrs` for Nx and prepares the editor SDK, including the Windows launcher. In Cursor or VS Code, enable the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and select the workspace SDK at `node_modules/.cache/tsrs-sdk`. To repair it, run `pnpm run prepare` and restart the TypeScript server.
+
+Check one file for Effect diagnostics from the workspace root.
+
+```sh
+pnpm exec nx run workspace-policy:diagnostics --file=packages/effect-schema-i18n/src/index.ts --outputStyle=static
+```
+
+The JSON report includes the detected Effect version. Errors and files without a configured plugin fail the task. Run the project type check for other TypeScript errors.
+
+Keep `tsrs` on a [supported version](https://github.com/Effect-TS/tsgo#supported-package-versions). The target uses the pinned Effect build’s internal JSON flag. Run `pnpm exec nx run workspace-policy:test` after upgrades. Review unstable APIs individually.
+
 ## Public API triage
 
 Before recommending a new export or option, describe the consumer workflow, its frequency or impact, and what existing APIs cannot do. Try the smallest example using public exports. If that solves the problem, document it. Otherwise weigh the remaining benefit against compatibility and maintenance costs. Ask for a concrete use case when the evidence is missing.

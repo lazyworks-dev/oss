@@ -4,7 +4,7 @@ import { FileSystem } from "effect/FileSystem";
 import { Path } from "effect/Path";
 
 import { install, pack, readPackage } from "../../../libs/tooling/consumers.mts";
-import { command, run } from "../../../libs/tooling/runtime.mts";
+import { CheckFailed, command, run } from "../../../libs/tooling/runtime.mts";
 
 function isolatedEnvironment(root: string) {
   const env = Object.fromEntries(
@@ -55,7 +55,9 @@ const verify = Effect.gen(function* () {
     { cwd: root, env: isolatedEnvironment(root) },
   );
 
-  if (!result.includes("LW_NATIVE_OK")) throw new Error("Missing native verification result");
+  if (!result.includes("LW_NATIVE_OK")) {
+    return yield* new CheckFailed({ message: "Missing native verification result" });
+  }
 
   console.log("LW_NATIVE_OK");
 });

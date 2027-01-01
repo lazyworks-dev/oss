@@ -1,6 +1,8 @@
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
+import * as NodeStdio from "@effect/platform-node-shared/NodeStdio";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type { FileSystem } from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -8,13 +10,18 @@ import { Path } from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import type { Scope } from "effect/Scope";
+import type { Stdio } from "effect/Stdio";
 import * as Stream from "effect/Stream";
 
-const platform = NodeChildProcessSpawner.layer.pipe(
-  Layer.provideMerge(Layer.merge(NodeFileSystem.layer, NodePath.layer)),
+export const platform = NodeChildProcessSpawner.layer.pipe(
+  Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, NodeStdio.layer)),
 );
 
-type Services = FileSystem | Path | ChildProcessSpawner | Scope;
+type Services = FileSystem | Path | ChildProcessSpawner | Stdio | Scope;
+
+export class CheckFailed extends Data.TaggedError("CheckFailed")<{ readonly message: string }> {}
+
+class CommandFailed extends Data.TaggedError("CommandFailed")<{ readonly message: string }> {}
 
 export function run<A, E>(program: Effect.Effect<A, E, Services>): Promise<A> {
   return Effect.runPromise(program.pipe(Effect.scoped, Effect.provide(platform)));
@@ -26,7 +33,7 @@ interface CommandOptions {
   readonly input?: string;
 }
 
-export const command = Effect.fn("tooling.command")(function* (
+export const capture = Effect.fn("tooling.capture")(function* (
   executable: string,
   args: readonly string[],
   { cwd, env, input }: CommandOptions = {},
@@ -53,12 +60,24 @@ export const command = Effect.fn("tooling.command")(function* (
     { concurrency: "unbounded" },
   );
 
+  return { stdout, stderr, code };
+}, Effect.scoped);
+
+export const command = Effect.fn("tooling.command")(function* (
+  executable: string,
+  args: readonly string[],
+  options?: CommandOptions,
+) {
+  const { stdout, stderr, code } = yield* capture(executable, args, options);
+
   if (code !== 0) {
-    return yield* Effect.fail(new Error(`${executable} exited ${code}\n${stdout}\n${stderr}`));
+    return yield* new CommandFailed({
+      message: `${executable} exited ${code}\n${stdout}\n${stderr}`,
+    });
   }
 
   return stdout;
-}, Effect.scoped);
+});
 
 export function node(cwd: string, ...args: string[]) {
   return command(process.execPath, args, { cwd });

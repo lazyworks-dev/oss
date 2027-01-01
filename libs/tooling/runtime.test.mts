@@ -1,22 +1,27 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { assert, layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
 
-import { command, run } from "./runtime.mts";
+import { command, platform } from "./runtime.mts";
 
-test("subprocesses preserve stdin and keep diagnostics out of JSON", async () => {
-  const program = "process.stderr.write('x'.repeat(1000000)); process.stdin.pipe(process.stdout)";
-  const input = JSON.stringify({ message: "Español", zero: "\\0" });
+layer(platform)("Tooling runtime", (it) => {
+  it.effect("subprocesses preserve stdin and keep diagnostics out of JSON", () =>
+    Effect.gen(function* () {
+      const program =
+        "process.stderr.write('x'.repeat(1000000)); process.stdin.pipe(process.stdout)";
+      const input = JSON.stringify({ message: "Español", zero: "\\0" });
 
-  const stdout = await run(command(process.execPath, ["-e", program], { input }));
+      const stdout = yield* command(process.execPath, ["-e", program], { input });
 
-  assert.equal(stdout, input);
-});
+      assert.strictEqual(stdout, input);
+    }),
+  );
 
-test("a failed process reports its exit status and captured diagnostics", async () => {
-  const program = "console.log('output');console.error('failure');process.exitCode = 23";
+  it.effect("a failed process reports its exit status and captured diagnostics", () =>
+    Effect.gen(function* () {
+      const program = "console.log('output');console.error('failure');process.exitCode = 23";
+      const error = yield* Effect.flip(command(process.execPath, ["-e", program]));
 
-  await assert.rejects(
-    run(command(process.execPath, ["-e", program])),
-    /23[\s\S]*output[\s\S]*failure/,
+      assert.match(error.message, /23[\s\S]*output[\s\S]*failure/);
+    }),
   );
 });

@@ -12,7 +12,7 @@ import {
   runTests,
   verifyPeer,
 } from "../../../libs/tooling/consumers.mts";
-import { node, run } from "../../../libs/tooling/runtime.mts";
+import { CheckFailed, node, run } from "../../../libs/tooling/runtime.mts";
 import { measure, measureCatalogs } from "./measure.mts";
 
 const probe = process.argv.includes("--probe");
@@ -62,11 +62,12 @@ const main = Effect.gen(function* () {
   const pkg = yield* readPackage();
   const published = yield* effectVersions();
   const latest = published.at(-1);
-  if (!latest) throw new Error("No stable Effect 4 release found");
+
+  if (!latest) return yield* new CheckFailed({ message: "No stable Effect 4 release found" });
 
   const quick = ["4.0.0", "4.0.6", "4.1.7", "4.2.1", latest];
   const versions = process.argv.includes("--all") ? published : [...new Set(quick)];
-  const tsc = path.resolve("node_modules/typescript/bin/tsc");
+  const tsc = "node_modules/typescript/bin/tsc";
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "schema-i18n-" });
   const { tarball } = yield* pack(".", root);
 
@@ -79,6 +80,7 @@ const main = Effect.gen(function* () {
         tarball,
         "effect@" + version,
         "@effect/vitest@" + version,
+        "typescript@" + pkg.versionOf("typescript"),
         "vitest@" + pkg.versionOf("vitest"),
         "@tanstack/form-core@" + pkg.versionOf("@tanstack/form-core"),
         "@types/node@" + pkg.versionOf("@types/node"),
@@ -87,7 +89,7 @@ const main = Effect.gen(function* () {
     );
 
     if (yield* fs.exists(path.join(dir, "node_modules/react/package.json"))) {
-      throw new Error("Installing the core library pulled in React");
+      return yield* new CheckFailed({ message: "Installing the core library pulled in React" });
     }
 
     const consumer = yield* verifyPeer(dir, pkg.name, "effect", version);
