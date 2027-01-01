@@ -4,6 +4,14 @@
 
 Keep each `package.json` script to one Nx command. Put commands, inputs and outputs in the owning project’s `project.json`. Use `dependsOn` for prerequisites and `nx.json` for shared defaults. Keep tasks that change external state uncached.
 
+## Effect diagnostics
+
+Open the workspace root in Cursor or VS Code. Enable the recommended TypeScript 7 extension and select the workspace SDK in `node_modules/@typescript/native/bin`.
+
+`pnpm install` patches the editor SDK and `tsrs`. Check both `pnpm exec tsc --version` and `pnpm exec tsrs --version` for `+effect-tsgo`. If either is missing, run `pnpm run prepare` and restart the TypeScript server.
+
+Keep both compilers on [versions supported by the pinned Effect language service](https://github.com/Effect-TS/tsgo#supported-package-versions). Review unstable APIs individually. Run `pnpm exec nx run workspace-policy:test` to confirm both compilers catch discarded Effects.
+
 ## Public API triage
 
 Before recommending a new export or option, describe the consumer workflow, its frequency or impact, and what existing APIs cannot do. Try the smallest example using public exports. If that solves the problem, document it. Otherwise weigh the remaining benefit against compatibility and maintenance costs. Ask for a concrete use case when the evidence is missing.

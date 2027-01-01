@@ -3,6 +3,10 @@
   "projectType": "library",
   "tags": ["kind:lib", "scope:tooling", "distribution:internal"],
   "targets": {
+    "prepare": {
+      "command": "effect-tsgo patch --typescript --tsrs --no-oxlint",
+      "cache": false
+    },
     "check": {
       "executor": "nx:noop",
       "dependsOn": ["lint", "complexity", "check-manifests", "check-tools"]
@@ -12,7 +16,7 @@
       "cache": false
     },
     "check-tools": {
-      "command": "tsrs -p tsconfig.tooling.json",
+      "command": "tsrs -p tsconfig.json",
       "cache": false
     },
     "lint": {

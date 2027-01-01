@@ -7,10 +7,13 @@ import { Path } from "effect/Path";
 
 import { command, run } from "../runtime.mts";
 
-const workspace = Effect.fn("fixture.workspace")(function* (files: Record<string, string>) {
+const workspace = Effect.fn("fixture.workspace")(function* (
+  files: Record<string, string>,
+  directory?: string,
+) {
   const fs = yield* FileSystem;
   const path = yield* Path;
-  const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "lw-policy-" });
+  const cwd = yield* fs.makeTempDirectoryScoped({ directory, prefix: "lw-policy-" });
 
   for (const [name, contents] of Object.entries(files)) {
     const file = path.join(cwd, name);
@@ -21,6 +24,35 @@ const workspace = Effect.fn("fixture.workspace")(function* (files: Record<string
 
   return cwd;
 });
+
+for (const compiler of ["tsrs/bin/tsrs", "@typescript/native/bin/tsc"]) {
+  test(`${compiler} reports a discarded Effect`, async () => {
+    const check = Effect.gen(function* () {
+      const path = yield* Path;
+      const fixture = yield* workspace(
+        {
+          "tsconfig.json": JSON.stringify({
+            extends: path.resolve("tsconfig.json"),
+            files: ["worker.mts"],
+            include: [],
+          }),
+          "worker.mts": 'import { Effect } from "effect";\nEffect.log("started");',
+        },
+        path.resolve(".nx"),
+      );
+
+      return yield* command(process.execPath, [
+        path.resolve("node_modules", compiler),
+        "-p",
+        fixture,
+        "--pretty",
+        "false",
+      ]);
+    });
+
+    await assert.rejects(run(check), /worker\.mts.*TS377001.*floatingEffect/);
+  });
+}
 
 function check(files: Record<string, string>) {
   return run(

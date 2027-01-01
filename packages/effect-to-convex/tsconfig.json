@@ -11,7 +11,13 @@
       "node"
     ],
     "allowImportingTsExtensions": true,
-    "rootDir": "."
+    "rootDir": ".",
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": ["@effect/vitest#it"]
+      }
+    ]
   },
   "include": [
     "tsdown.config.ts",

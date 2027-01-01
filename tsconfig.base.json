@@ -1,12 +1,25 @@
 {
+  "$schema": "./node_modules/@effect/tsgo/schema.json",
   "compilerOptions": {
     "target": "ES2023",
     "module": "NodeNext",
     "strict": true,
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true,
-    "skipLibCheck": true,
-    "isolatedModules": true
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": [
+          "@effect/platform-node-shared/NodeChildProcessSpawner#layer",
+          "@effect/platform-node-shared/NodeFileSystem#layer",
+          "@effect/platform-node-shared/NodePath#layer",
+          "effect/FileSystem#FileSystem",
+          "effect/Path#Path",
+          "effect/process/ChildProcess#make",
+          "effect/process/ChildProcessSpawner#ChildProcessSpawner"
+        ]
+      }
+    ]
   },
   "exclude": ["repos", "node_modules", "dist", ".nx", ".agents"]
 }

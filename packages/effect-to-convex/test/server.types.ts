@@ -47,15 +47,6 @@ programs.query({
   handler: () => Effect.succeed(new Date()),
 });
 
-declare const needsService: Effect.Effect<number, never, { readonly service: string }>;
-
-programs.query({
-  args: Event,
-  returns: S.Int,
-  // @ts-expect-error supply all services before returning the program
-  handler: () => needsService,
-});
-
 query({
   args: Event,
   returns: S.Int,
@@ -92,10 +83,16 @@ type CreateArgs = FunctionArgs<typeof api.events.create>;
 type Created = FunctionReturnType<typeof api.events.create>;
 type Read = FunctionReturnType<typeof api.events.read>;
 
+type EventQuery = Parameters<typeof programs.query<typeof Event, typeof S.Int>>[0];
+type QueryResult = ReturnType<EventQuery["handler"]>;
+type NeedsService = Effect.Effect<number, never, { readonly service: string }>;
+
 type Equal<A, B> = [A, B] extends [B, A] ? true : false;
 type Expect<T extends true> = T;
 
 export type Checks = [
+  Expect<Effect.Effect<number> extends QueryResult ? true : false>,
+  Expect<NeedsService extends QueryResult ? false : true>,
   Expect<Equal<CreateArgs, { startsAt: number; label?: string }>>,
   Expect<Equal<Created, GenericId<"events">>>,
   Expect<Equal<Read, CreateArgs | null>>,

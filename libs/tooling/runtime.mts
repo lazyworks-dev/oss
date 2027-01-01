@@ -1,6 +1,7 @@
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type { FileSystem } from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -15,6 +16,10 @@ const platform = NodeChildProcessSpawner.layer.pipe(
 );
 
 type Services = FileSystem | Path | ChildProcessSpawner | Scope;
+
+export class CheckFailed extends Data.TaggedError("CheckFailed")<{ readonly message: string }> {}
+
+class CommandFailed extends Data.TaggedError("CommandFailed")<{ readonly message: string }> {}
 
 export function run<A, E>(program: Effect.Effect<A, E, Services>): Promise<A> {
   return Effect.runPromise(program.pipe(Effect.scoped, Effect.provide(platform)));
@@ -54,7 +59,7 @@ export const command = Effect.fn("tooling.command")(function* (
   );
 
   if (code !== 0) {
-    return yield* Effect.fail(new Error(`${executable} exited ${code}\n${stdout}\n${stderr}`));
+    return yield* new CommandFailed({ message: `${executable} exited ${code}\n${stdout}\n${stderr}` });
   }
 
   return stdout;
