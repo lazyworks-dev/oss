@@ -4,7 +4,7 @@ Run Effect diagnostics with the same patched tsrs compiler in Nx and your editor
 
 ## Get started
 
-From an Nx workspace with Node 24.18 or later, run
+Use Node.js 22.22.1 or later in the 22.x line, 24.x, or 26 and later. From your Nx workspace, run
 
 ```sh
 pnpm exec nx add @lazyworks-dev/nx-effect@next

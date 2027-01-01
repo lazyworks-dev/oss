@@ -1,6 +1,6 @@
 {
   "name": "@lazyworks-dev/nx-effect",
-  "version": "0.1.0-rc.0",
+  "version": "0.1.0-rc.1",
   "description": "Set up and verify Effect diagnostics for tsrs in Nx workspaces.",
   "keywords": [
     "effect",
@@ -62,7 +62,7 @@
     }
   },
   "engines": {
-    "node": ">=24.18.0"
+    "node": "^22.22.1 || ^24.0.0 || >=26.0.0"
   },
   "executors": "./executors.json",
   "generators": "./generators.json"
