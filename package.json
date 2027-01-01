@@ -14,12 +14,13 @@
     "effect:sync": "nx run workspace-policy:effect-sync",
     "effect:check": "nx run workspace-policy:effect-check",
     "test:bun": "nx run-many -t test-bun",
-    "test:packed": "nx run packed-consumer:test-packed"
+    "test:packed": "nx run-many -t test-packed"
   },
   "devDependencies": {
     "@effect/platform-node-shared": "4.2.3",
     "@effect/tsgo": "0.81.1",
     "@effect/vitest": "4.2.3",
+    "@lazyworks-dev/nx-effect": "workspace:*",
     "@types/node": "24.19.5",
     "effect": "4.2.3",
     "fallow": "4.1.0",

@@ -1,0 +1,8 @@
+{
+  "title": "Patch the workspace tsrs compiler and prepare the editor SDK.",
+  "type": "object",
+  "version": 2,
+  "outputCapture": "direct-nodejs",
+  "properties": {},
+  "additionalProperties": false
+}

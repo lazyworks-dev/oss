@@ -60,11 +60,13 @@ jobs:
         env:
           LW_PACK_DESTINATION: ${{ runner.temp }}/release
         run: pnpm test:packed
-      - name: Check package contents and ESM types
+      - name: Check packages and library types
         run: |
           for file in "$RUNNER_TEMP"/release/lazyworks-dev-*.tgz; do
             npx --yes publint@0.3.25 "$file" --strict
-            npx --yes @arethetypeswrong/cli@0.18.6 --profile esm-only "$file"
+            if [[ "$file" != */lazyworks-dev-nx-effect-*.tgz ]]; then
+              npx --yes @arethetypeswrong/cli@0.18.6 --profile esm-only "$file"
+            fi
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -78,3 +80,64 @@ jobs:
           path: ${{ runner.temp }}/release/lazyworks-dev-effect-to-convex-*.tgz
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nx-effect
+          path: ${{ runner.temp }}/release/lazyworks-dev-nx-effect-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  plugin-node:
+    needs: consumers
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.22.1", "24.0.0", "26.0.0", "26.x"]
+    env:
+      NX_DAEMON: "false"
+      NX_NO_CLOUD: "true"
+      npm_config_engine_strict: "true"
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nx-effect
+      - name: Install the release tarball in a fresh Nx workspace
+        run: |
+          echo '{"name":"nx-effect-consumer","private":true}' > package.json
+          echo '{}' > nx.json
+          echo '{"compilerOptions":{"module":"NodeNext","strict":true}}' > tsconfig.json
+          npm install --ignore-scripts --strict-peer-deps --no-audit --no-fund nx@24.2.1 ./lazyworks-dev-nx-effect-*.tgz
+          npm exec --offline -- nx generate @lazyworks-dev/nx-effect:init --skipInstall --no-interactive
+          npm install --ignore-scripts --strict-peer-deps --no-audit --no-fund
+          npm run prepare
+          npm exec --offline -- nx run effect:doctor
+          echo 'import { Effect } from "effect"; export const start = Effect.log("started");' > example.ts
+          npm exec --offline -- nx run effect:diagnostics --file=example.ts --outputStyle=static
+
+  plugin-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      NX_DAEMON: "false"
+      NX_NO_CLOUD: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/repos/
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          package-manager-cache: false
+      - run: npm install --global pnpm@12.31.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx run-many --projects=@lazyworks-dev/nx-effect -t check test test-packed

@@ -1,0 +1,15 @@
+{
+  "title": "Report Effect diagnostics for one workspace file.",
+  "type": "object",
+  "version": 2,
+  "outputCapture": "direct-nodejs",
+  "properties": {
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One file relative to the workspace root."
+    }
+  },
+  "required": ["file"],
+  "additionalProperties": false
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@lazyworks-dev/nx-effect",
+  "projectType": "library",
+  "sourceRoot": "packages/nx-effect/src",
+  "targets": {
+    "build": {
+      "command": "tsrs -p tsconfig.lib.json",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "typecheck": {
+      "command": "tsrs --noEmit",
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "lint": {
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "oxlint -c ../../.oxlintrc.json --deny-warnings src test scripts"
+      }
+    },
+    "format-check": {
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "oxfmt --config ../../.oxfmtrc.json --check src test scripts *.json"
+      }
+    },
+    "format": {
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "oxfmt --config ../../.oxfmtrc.json --write src test scripts *.json"
+      }
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["lint", "format-check", "typecheck"]
+    },
+    "test": {
+      "command": "vitest run test --testTimeout=60000",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "test-packed": {
+      "command": "node packages/nx-effect/scripts/consumer.mts",
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}
