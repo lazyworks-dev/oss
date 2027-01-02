@@ -1,5 +1,7 @@
 # Contributing
 
+Use the [glossary](GLOSSARY.md) for terms shared by the packages. The [architecture decisions](docs/adr/) explain the public APIs and release process.
+
 ## Nx tasks
 
 Keep each `package.json` script to one Nx command. Put commands, inputs and outputs in the owning project’s `project.json`. Use `dependsOn` for prerequisites and `nx.json` for shared defaults. Keep tasks that change external state uncached.
