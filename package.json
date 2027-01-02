@@ -21,7 +21,7 @@
     "@effect/tsgo": "0.81.1",
     "@effect/vitest": "4.2.3",
     "@lazyworks-dev/nx-effect": "workspace:*",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "effect": "4.2.3",
     "fallow": "4.1.0",
     "nx": "24.2.1",
