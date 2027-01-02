@@ -19,3 +19,17 @@
 - Separate logical blocks with one blank line. Apply this to handwritten code, tests, scripts and examples. See [Contributing](CONTRIBUTING.md) for review criteria.
 - Keep generated files out of manual style review. For generators we own, emit readable spacing deterministically, without AI calls.
 - For Markdown and docs, use `writing-for-agents`. Keep each rule in one place and link to it where needed.
+
+## Agent skills
+
+### Issue tracker
+
+Use [GitHub Issues](docs/agents/issue-tracker.md) in `lazyworks-dev/oss` via `gh`.
+
+### Triage labels
+
+Use the five [triage labels](docs/agents/triage-labels.md) when classifying issues.
+
+### Domain docs
+
+One context. Read the [glossary](GLOSSARY.md) and [relevant ADRs](docs/adr/) before design or review. See [domain guidance](docs/agents/domain.md).
